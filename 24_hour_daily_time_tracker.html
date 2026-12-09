@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>24-Hour Daily Time Tracker</title>
+  <style>
+    :root {
+      --primary: #3478f6;
+      --primary-dark: #2463d7;
+      --danger: #dc4c4c;
+      --danger-dark: #bd3838;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #243247;
+      --muted: #718096;
+      --line: #e7edf4;
+      --soft: #f7f9fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .container {
+      width: min(100%, 980px);
+      margin: 0 auto;
+      padding: clamp(18px, 3vw, 30px);
+      background: var(--card);
+      border: 1px solid rgba(226, 232, 240, .8);
+      border-radius: 18px;
+      box-shadow: 0 10px 35px rgba(35, 55, 80, .08);
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    h1 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); letter-spacing: -.03em; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: .94rem; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .reset-btn {
+      border: 1px solid #f0b8b8;
+      color: var(--danger);
+      background: #fff;
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-weight: 650;
+      transition: .2s ease;
+    }
+    .reset-btn:hover { background: #fff1f1; border-color: var(--danger); }
+    .status-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      background: #eef4ff;
+    }
+    .stat { text-align: center; }
+    .stat-label { display: block; color: #63748b; font-size: .82rem; margin-bottom: 4px; }
+    .stat-value { font-size: clamp(1.25rem, 3vw, 1.65rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+    .status-bar.complete { background: #eaf8f1; }
+    .status-bar.complete .stat-value { color: #168653; }
+    .status-bar.over-limit { background: #fff0f0; }
+    .form-card {
+      padding: 17px;
+      margin-bottom: 26px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(180px, 2fr) minmax(130px, 1fr) minmax(130px, 1fr) auto;
+      gap: 12px;
+      align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    label {
+      color: #68788e;
+      font-size: .76rem;
+      font-weight: 750;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+    input[type="text"], input[type="time"] {
+      width: 100%;
+      min-width: 0;
+      padding: 11px 12px;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid #d4dce7;
+      border-radius: 8px;
+      outline: none;
+    }
+    input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(52, 120, 246, .12); }
+    .add-btn {
+      min-height: 43px;
+      padding: 10px 19px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--primary);
+      color: white;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background .2s ease;
+    }
+    .add-btn:hover { background: var(--primary-dark); }
+    .hint { margin: 12px 2px 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+    .message {
+      display: none;
+      margin: 0 0 18px;
+      padding: 11px 13px;
+      border-radius: 8px;
+      font-size: .9rem;
+      line-height: 1.4;
+    }
+    .message.show { display: block; }
+    .message.error { color: #a52d2d; background: #fff0f0; border: 1px solid #f6d0d0; }
+    .message.success { color: #176c45; background: #edf9f2; border: 1px solid #ccebd9; }
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr);
+      gap: 28px;
+      align-items: start;
+    }
+    h2 { margin: 0 0 13px; padding-bottom: 10px; border-bottom: 2px solid #f0f3f7; font-size: 1.08rem; }
+    .activity-list { list-style: none; margin: 0; padding: 0; }
+    .activity-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .activity-main { display: flex; align-items: center; min-width: 0; gap: 11px; }
+    .color-dot { width: 13px; height: 13px; flex: 0 0 13px; border-radius: 50%; }
+    .activity-copy { min-width: 0; }
+    .activity-name { display: block; overflow-wrap: anywhere; font-weight: 700; }
+    .activity-time { display: block; margin-top: 3px; color: var(--muted); font-size: .84rem; }
+    .activity-duration { display: inline-block; margin-left: 5px; color: #526176; font-size: .82rem; font-weight: 650; }
+    .delete-btn {
+      flex: 0 0 auto;
+      border: 0;
+      border-radius: 7px;
+      padding: 7px 10px;
+      background: #fff0f0;
+      color: var(--danger);
+      font-size: .82rem;
+      font-weight: 700;
+    }
+    .delete-btn:hover { background: #ffdddd; color: var(--danger-dark); }
+    .empty-msg { padding: 26px 10px; color: var(--muted); text-align: center; font-size: .92rem; }
+    .chart-card {
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+    .chart-card h2 { text-align: center; }
+    .chart-wrap { width: min(100%, 330px); margin: 0 auto; }
+    canvas { display: block; width: 100%; height: auto; }
+    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; margin-top: 16px; }
+    .legend-item { display: flex; align-items: center; gap: 7px; min-width: 0; color: #58677b; font-size: .81rem; }
+    .legend-swatch { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 3px; }
+    .legend-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend-value { margin-left: auto; color: #34445a; font-weight: 700; white-space: nowrap; }
+    .footer-note { margin: 20px 0 0; color: #8a97a8; font-size: .78rem; text-align: center; }
+    @media (max-width: 760px) {
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .activity-field { grid-column: 1 / -1; }
+      .add-btn { width: 100%; }
+      .content-grid { grid-template-columns: 1fr; }
+      .chart-card { max-width: 480px; width: 100%; margin: 0 auto; }
+    }
+    @media (max-width: 430px) {
+      body { padding: 12px 8px; }
+      .container { padding: 17px 13px; border-radius: 13px; }
+      .form-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .activity-field { grid-column: 1 / -1; }
+      .add-btn { grid-column: 1 / -1; }
+      .status-bar { padding: 13px 8px; }
+      .activity-item { padding-left: 2px; padding-right: 2px; }
+      .legend { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>Where Do Your 24 Hours Go?</h1>
+        <p class="subtitle">Plan your day, track your time, and see where every hour goes.</p>
+      </div>
+      <button class="reset-btn" id="resetBtn" type="button">Reset All</button>
+    </header>
+
+    <section class="status-bar" id="statusBar" aria-live="polite">
+      <div class="stat">
+        <span class="stat-label">Allocated</span>
+        <span class="stat-value"><span id="totalHours">0</span> / 24 hrs</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Remaining</span>
+        <span class="stat-value"><span id="remainingHours">24</span> hrs</span>
+      </div>
+    </section>
+
+    <form class="form-card" id="activityForm">
+      <div class="form-grid">
+        <div class="field activity-field">
+          <label for="activityName">Activity name</label>
+          <input id="activityName" type="text" maxlength="60" placeholder="e.g. Sleep, Work, Gym" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="startTime">From</label>
+          <input id="startTime" type="time" value="09:00" required>
+        </div>
+        <div class="field">
+          <label for="endTime">To</label>
+          <input id="endTime" type="time" value="10:00" required>
+        </div>
+        <button class="add-btn" type="submit">+ Add Activity</button>
+      </div>
+      <p class="hint">Overnight activities are supported. For example, 11:00 PM to 6:00 AM is counted as 7 hours. Activities cannot overlap.</p>
+    </form>
+
+    <div class="message" id="message" role="status" aria-live="polite"></div>
+
+    <section class="content-grid">
+      <div>
+        <h2>Daily Schedule</h2>
+        <ul class="activity-list" id="activityList"></ul>
+      </div>
+      <section class="chart-card">
+        <h2>24-Hour Visual Chart</h2>
+        <div class="chart-wrap">
+          <canvas id="timeChart" width="360" height="360" role="img" aria-label="Pie chart showing allocated and unallocated time"></canvas>
+        </div>
+        <div class="legend" id="chartLegend"></div>
+      </section>
+    </section>
+    <p class="footer-note">Your schedule is saved automatically in this browser on this device.</p>
+  </main>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "daily_24hr_tracker_v2";
+    const PALETTE = [
+      "#3478f6", "#21a675", "#f0b429", "#ed8247", "#9165d8",
+      "#19a6a0", "#e45b67", "#526477", "#d66ba4", "#7c9b3d",
+      "#5b8def", "#bd8050", "#6b78c9", "#35a0c5", "#a36b9a"
+    ];
+    const UNALLOCATED_COLOR = "#dfe5ed";
+
+    const form = document.getElementById("activityForm");
+    const nameInput = document.getElementById("activityName");
+    const startInput = document.getElementById("startTime");
+    const endInput = document.getElementById("endTime");
+    const listElement = document.getElementById("activityList");
+    const totalElement = document.getElementById("totalHours");
+    const remainingElement = document.getElementById("remainingHours");
+    const statusBar = document.getElementById("statusBar");
+    const canvas = document.getElementById("timeChart");
+    const legendElement = document.getElementById("chartLegend");
+    const messageElement = document.getElementById("message");
+
+    function loadActivities() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return [];
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(item =>
+          item &&
+          typeof item.name === "string" &&
+          /^\d{2}:\d{2}$/.test(item.start) &&
+          /^\d{2}:\d{2}$/.test(item.end) &&
+          Number.isFinite(Number(item.hours))
+        ).map((item, index) => ({
+          name: item.name.slice(0, 60),
+          start: item.start,
+          end: item.end,
+          hours: calculateDuration(item.start, item.end),
+          color: typeof item.color === "string" ? item.color : getColor(index)
+        }));
+      } catch (error) {
+        console.warn("Could not load saved tracker data:", error);
+        return [];
+      }
+    }
+
+    let activities = loadActivities();
+
+    function getColor(index) {
+      return PALETTE[index % PALETTE.length];
+    }
+
+    function saveActivities() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(activities));
+      } catch (error) {
+        showMessage("Your browser could not save the changes. Check your browser storage settings.", "error");
+        console.warn("Could not save tracker data:", error);
+      }
+    }
+
+    function timeToMinutes(time) {
+      const parts = time.split(":").map(Number);
+      return parts[0] * 60 + parts[1];
+    }
+
+    function calculateDuration(start, end) {
+      const startMinutes = timeToMinutes(start);
+      let endMinutes = timeToMinutes(end);
+      if (endMinutes <= startMinutes) endMinutes += 24 * 60;
+      return (endMinutes - startMinutes) / 60;
+    }
+
+    function formatTime12Hour(time24) {
+      const [hourString, minute] = time24.split(":");
+      const hour24 = Number(hourString);
+      const suffix = hour24 >= 12 ? "PM" : "AM";
+      const hour12 = hour24 % 12 || 12;
+      return `${hour12}:${minute} ${suffix}`;
+    }
+
+    function formatHours(hours) {
+      return Number.isInteger(hours) ? String(hours) : hours.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    }
+
+    // Split overnight intervals into two pieces so overlap checks work across midnight.
+    function getSegments(start, end) {
+      const startMinutes = timeToMinutes(start);
+      let endMinutes = timeToMinutes(end);
+      if (endMinutes <= startMinutes) endMinutes += 1440;
+      if (endMinutes <= 1440) return [[startMinutes, endMinutes]];
+      return [[startMinutes, 1440], [0, endMinutes - 1440]];
+    }
+
+    function intervalsOverlap(first, second) {
+      const firstSegments = getSegments(first.start, first.end);
+      const secondSegments = getSegments(second.start, second.end);
+      return firstSegments.some(a =>
+        secondSegments.some(b => Math.max(a[0], b[0]) < Math.min(a[1], b[1]))
+      );
+    }
+
+    function showMessage(message, type = "error") {
+      messageElement.textContent = message;
+      messageElement.className = `message show ${type}`;
+    }
+
+    function hideMessage() {
+      messageElement.textContent = "";
+      messageElement.className = "message";
+    }
+
+    function addActivity(event) {
+      event.preventDefault();
+      hideMessage();
+
+      const name = nameInput.value.trim();
+      const start = startInput.value;
+      const end = endInput.value;
+
+      if (!name || !start || !end) {
+        showMessage("Please enter an activity name, start time, and end time.");
+        return;
+      }
+      if (start === end) {
+        showMessage("Start and end times cannot be the same. Please choose a valid time range.");
+        return;
+      }
+
+      const newActivity = {
+        name,
+        start,
+        end,
+        hours: calculateDuration(start, end),
+        color: getColor(activities.length)
+      };
+
+      const currentTotal = getTotalHours();
+      if (currentTotal + newActivity.hours > 24 + 1e-9) {
+        const remaining = Math.max(0, 24 - currentTotal);
+        showMessage(`This activity would exceed 24 hours. You have ${formatHours(remaining)} hours remaining.`);
+        return;
+      }
+
+      const overlappingActivity = activities.find(item => intervalsOverlap(newActivity, item));
+      if (overlappingActivity) {
+        showMessage(`This time overlaps with "${overlappingActivity.name}". Please choose a different time range.`);
+        return;
+      }
+
+      activities.push(newActivity);
+      sortActivities();
+      saveActivities();
+      render();
+      nameInput.value = "";
+      nameInput.focus();
+      showMessage(`"${name}" added successfully.`, "success");
+    }
+
+    function sortActivities() {
+      activities.sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+    }
+
+    function getTotalHours() {
+      return activities.reduce((sum, item) => sum + item.hours, 0);
+    }
+
+    function removeActivity(index) {
+      const removed = activities[index];
+      if (!removed) return;
+      activities.splice(index, 1);
+      saveActivities();
+      render();
+      showMessage(`"${removed.name}" removed.`, "success");
+    }
+
+    function resetAll() {
+      if (activities.length === 0) {
+        showMessage("There are no activities to reset.", "success");
+        return;
+      }
+      if (!window.confirm("Reset the entire schedule? This will delete all saved activities.")) return;
+      activities = [];
+      saveActivities();
+      render();
+      hideMessage();
+    }
+
+    function renderList() {
+      listElement.replaceChildren();
+
+      if (activities.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty-msg";
+        empty.textContent = "No activities added yet. Add your first activity above.";
+        listElement.appendChild(empty);
+        return;
+      }
+
+      activities.forEach((item, index) => {
+        const li = document.createElement("li");
+        li.className = "activity-item";
+
+        const main = document.createElement("div");
+        main.className = "activity-main";
+
+        const dot = document.createElement("span");
+        dot.className = "color-dot";
+        dot.style.backgroundColor = item.color;
+        dot.setAttribute("aria-hidden", "true");
+
+        const copy = document.createElement("div");
+        copy.className = "activity-copy";
+
+        const activityName = document.createElement("span");
+        activityName.className = "activity-name";
+        activityName.textContent = item.name;
+
+        const time = document.createElement("span");
+        time.className = "activity-time";
+        time.textContent = `${formatTime12Hour(item.start)} – ${formatTime12Hour(item.end)}`;
+
+        const duration = document.createElement("span");
+        duration.className = "activity-duration";
+        duration.textContent = `· ${formatHours(item.hours)} hrs`;
+
+        time.appendChild(duration);
+        copy.append(activityName, time);
+        main.append(dot, copy);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-btn";
+        deleteButton.textContent = "Delete";
+        deleteButton.setAttribute("aria-label", `Delete ${item.name}`);
+        deleteButton.addEventListener("click", () => removeActivity(index));
+
+        li.append(main, deleteButton);
+        listElement.appendChild(li);
+      });
+    }
+
+    function renderStatus() {
+      const total = getTotalHours();
+      const remaining = Math.max(0, 24 - total);
+      totalElement.textContent = formatHours(total);
+      remainingElement.textContent = formatHours(remaining);
+      statusBar.classList.toggle("complete", Math.abs(remaining) < 1e-9);
+      statusBar.classList.remove("over-limit");
+    }
+
+    function renderLegend(chartData) {
+      legendElement.replaceChildren();
+      chartData.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "legend-item";
+
+        const swatch = document.createElement("span");
+        swatch.className = "legend-swatch";
+        swatch.style.backgroundColor = item.color;
+
+        const name = document.createElement("span");
+        name.className = "legend-name";
+        name.textContent = item.name;
+        name.title = item.name;
+
+        const value = document.createElement("span");
+        value.className = "legend-value";
+        value.textContent = `${Math.round((item.hours / 24) * 100)}%`;
+
+        row.append(swatch, name, value);
+        legendElement.appendChild(row);
+      });
+    }
+
+    function drawChart() {
+      const context = canvas.getContext("2d");
+      const cssWidth = Math.max(220, Math.min(canvas.parentElement.clientWidth, 360));
+      const pixelRatio = Math.max(1, window.devicePixelRatio || 1);
+      canvas.width = Math.round(cssWidth * pixelRatio);
+      canvas.height = Math.round(cssWidth * pixelRatio);
+      canvas.style.width = `${cssWidth}px`;
+      canvas.style.height = `${cssWidth}px`;
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      const center = cssWidth / 2;
+      const radius = cssWidth * 0.43;
+      context.clearRect(0, 0, cssWidth, cssWidth);
+
+      const total = getTotalHours();
+      const remaining = Math.max(0, 24 - total);
+      const chartData = activities.map(item => ({
+        name: item.name,
+        hours: item.hours,
+        color: item.color
+      }));
+      if (remaining > 1e-9) {
+        chartData.push({ name: "Unallocated", hours: remaining, color: UNALLOCATED_COLOR });
+      }
+
+      if (chartData.length === 0) {
+        context.beginPath();
+        context.arc(center, center, radius, 0, Math.PI * 2);
+        context.fillStyle = UNALLOCATED_COLOR;
+        context.fill();
+      } else {
+        let angle = -Math.PI / 2;
+        chartData.forEach(item => {
+          const sliceAngle = (item.hours / 24) * Math.PI * 2;
+          const endAngle = angle + sliceAngle;
+          context.beginPath();
+          context.moveTo(center, center);
+          context.arc(center, center, radius, angle, endAngle);
+          context.closePath();
+          context.fillStyle = item.color;
+          context.fill();
+          context.strokeStyle = "#ffffff";
+          context.lineWidth = 2;
+          context.stroke();
+
+          if (item.hours >= 1.5) {
+            const middle = angle + sliceAngle / 2;
+            const labelRadius = radius * 0.66;
+            const x = center + Math.cos(middle) * labelRadius;
+            const y = center + Math.sin(middle) * labelRadius;
+            context.fillStyle = item.name === "Unallocated" ? "#526176" : "#ffffff";
+            context.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+            context.textAlign = "center";
+            context.textBaseline = "middle";
+            context.fillText(`${Math.round((item.hours / 24) * 100)}%`, x, y);
+          }
+          angle = endAngle;
+        });
+      }
+
+      renderLegend(chartData);
+    }
+
+    function render() {
+      sortActivities();
+      renderStatus();
+      renderList();
+      drawChart();
+    }
+
+    form.addEventListener("submit", addActivity);
+    document.getElementById("resetBtn").addEventListener("click", resetAll);
+
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(() => drawChart());
+      observer.observe(canvas.parentElement);
+    } else {
+      window.addEventListener("resize", drawChart);
+    }
+
+    render();
+  </script>
+</body>
+</html>
