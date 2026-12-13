@@ -1,618 +1,1101 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f4f7fb">
-  <title>24-Hour Daily Time Tracker</title>
-  <style>
-    :root {
-      --primary: #3478f6;
-      --primary-dark: #2463d7;
-      --danger: #dc4c4c;
-      --danger-dark: #bd3838;
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --text: #243247;
-      --muted: #718096;
-      --line: #e7edf4;
-      --soft: #f7f9fc;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px 16px;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    }
-    .container {
-      width: min(100%, 980px);
-      margin: 0 auto;
-      padding: clamp(18px, 3vw, 30px);
-      background: var(--card);
-      border: 1px solid rgba(226, 232, 240, .8);
-      border-radius: 18px;
-      box-shadow: 0 10px 35px rgba(35, 55, 80, .08);
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 22px;
-    }
-    h1 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); letter-spacing: -.03em; }
-    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: .94rem; }
-    button, input { font: inherit; }
-    button { cursor: pointer; }
-    .reset-btn {
-      border: 1px solid #f0b8b8;
-      color: var(--danger);
-      background: #fff;
-      border-radius: 9px;
-      padding: 9px 13px;
-      font-weight: 650;
-      transition: .2s ease;
-    }
-    .reset-btn:hover { background: #fff1f1; border-color: var(--danger); }
-    .status-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      padding: 16px;
-      margin-bottom: 20px;
-      border-radius: 12px;
-      background: #eef4ff;
-    }
-    .stat { text-align: center; }
-    .stat-label { display: block; color: #63748b; font-size: .82rem; margin-bottom: 4px; }
-    .stat-value { font-size: clamp(1.25rem, 3vw, 1.65rem); font-weight: 750; font-variant-numeric: tabular-nums; }
-    .status-bar.complete { background: #eaf8f1; }
-    .status-bar.complete .stat-value { color: #168653; }
-    .status-bar.over-limit { background: #fff0f0; }
-    .form-card {
-      padding: 17px;
-      margin-bottom: 26px;
-      background: var(--soft);
-      border: 1px solid var(--line);
-      border-radius: 13px;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: minmax(180px, 2fr) minmax(130px, 1fr) minmax(130px, 1fr) auto;
-      gap: 12px;
-      align-items: end;
-    }
-    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-    label {
-      color: #68788e;
-      font-size: .76rem;
-      font-weight: 750;
-      letter-spacing: .055em;
-      text-transform: uppercase;
-    }
-    input[type="text"], input[type="time"] {
-      width: 100%;
-      min-width: 0;
-      padding: 11px 12px;
-      color: var(--text);
-      background: #fff;
-      border: 1px solid #d4dce7;
-      border-radius: 8px;
-      outline: none;
-    }
-    input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(52, 120, 246, .12); }
-    .add-btn {
-      min-height: 43px;
-      padding: 10px 19px;
-      border: 0;
-      border-radius: 8px;
-      background: var(--primary);
-      color: white;
-      font-weight: 700;
-      white-space: nowrap;
-      transition: background .2s ease;
-    }
-    .add-btn:hover { background: var(--primary-dark); }
-    .hint { margin: 12px 2px 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
-    .message {
-      display: none;
-      margin: 0 0 18px;
-      padding: 11px 13px;
-      border-radius: 8px;
-      font-size: .9rem;
-      line-height: 1.4;
-    }
-    .message.show { display: block; }
-    .message.error { color: #a52d2d; background: #fff0f0; border: 1px solid #f6d0d0; }
-    .message.success { color: #176c45; background: #edf9f2; border: 1px solid #ccebd9; }
-    .content-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr);
-      gap: 28px;
-      align-items: start;
-    }
-    h2 { margin: 0 0 13px; padding-bottom: 10px; border-bottom: 2px solid #f0f3f7; font-size: 1.08rem; }
-    .activity-list { list-style: none; margin: 0; padding: 0; }
-    .activity-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 13px 8px;
-      border-bottom: 1px solid var(--line);
-    }
-    .activity-main { display: flex; align-items: center; min-width: 0; gap: 11px; }
-    .color-dot { width: 13px; height: 13px; flex: 0 0 13px; border-radius: 50%; }
-    .activity-copy { min-width: 0; }
-    .activity-name { display: block; overflow-wrap: anywhere; font-weight: 700; }
-    .activity-time { display: block; margin-top: 3px; color: var(--muted); font-size: .84rem; }
-    .activity-duration { display: inline-block; margin-left: 5px; color: #526176; font-size: .82rem; font-weight: 650; }
-    .delete-btn {
-      flex: 0 0 auto;
-      border: 0;
-      border-radius: 7px;
-      padding: 7px 10px;
-      background: #fff0f0;
-      color: var(--danger);
-      font-size: .82rem;
-      font-weight: 700;
-    }
-    .delete-btn:hover { background: #ffdddd; color: var(--danger-dark); }
-    .empty-msg { padding: 26px 10px; color: var(--muted); text-align: center; font-size: .92rem; }
-    .chart-card {
-      padding: 18px;
-      background: var(--soft);
-      border: 1px solid var(--line);
-      border-radius: 13px;
-    }
-    .chart-card h2 { text-align: center; }
-    .chart-wrap { width: min(100%, 330px); margin: 0 auto; }
-    canvas { display: block; width: 100%; height: auto; }
-    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; margin-top: 16px; }
-    .legend-item { display: flex; align-items: center; gap: 7px; min-width: 0; color: #58677b; font-size: .81rem; }
-    .legend-swatch { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 3px; }
-    .legend-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .legend-value { margin-left: auto; color: #34445a; font-weight: 700; white-space: nowrap; }
-    .footer-note { margin: 20px 0 0; color: #8a97a8; font-size: .78rem; text-align: center; }
-    @media (max-width: 760px) {
-      .form-grid { grid-template-columns: 1fr 1fr; }
-      .activity-field { grid-column: 1 / -1; }
-      .add-btn { width: 100%; }
-      .content-grid { grid-template-columns: 1fr; }
-      .chart-card { max-width: 480px; width: 100%; margin: 0 auto; }
-    }
-    @media (max-width: 430px) {
-      body { padding: 12px 8px; }
-      .container { padding: 17px 13px; border-radius: 13px; }
-      .form-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-      .activity-field { grid-column: 1 / -1; }
-      .add-btn { grid-column: 1 / -1; }
-      .status-bar { padding: 13px 8px; }
-      .activity-item { padding-left: 2px; padding-right: 2px; }
-      .legend { grid-template-columns: 1fr; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E23744">
+<title>Order Desk</title>
+<style>
+:root{--red:#E23744;--red-d:#c92a37;--red-bg:#fdecee;--ink:#1c1c1c;--mute:#6b6b6b;--line:#ececec;--bg:#f6f6f7;--card:#fff;--ok:#1ba672;--warn:#f5a623;--r:14px;--sh:0 2px 10px rgba(0,0,0,.06);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hide{display:none!important}
+/* header */
+.top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--red);color:#fff;font-weight:800;font-size:13px;letter-spacing:.5px}
+.brand b{font-size:18px;letter-spacing:-.3px}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;background:#eef;color:#445;font-weight:600}
+.pill.cloud{background:#e6f4ff;color:#0b63b6}.pill.local{background:#f1f1f1;color:#555}
+.who{display:flex;align-items:center;gap:10px;font-size:14px}
+.who em{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:var(--red-bg);color:var(--red);padding:2px 7px;border-radius:99px;margin-left:4px;font-weight:700}
+.tabs{display:flex;gap:6px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:55px;z-index:29}
+.tab{border:0;background:transparent;padding:8px 14px;border-radius:99px;font-weight:600;color:var(--mute);white-space:nowrap}
+.tab.on{background:var(--red);color:#fff}
+.tab:not(.on):hover{background:#f2f2f2}
+main{max-width:1500px;margin:0 auto;padding:18px 20px 110px}
+/* buttons */
+.btn{border:1px solid var(--line);background:#fff;padding:9px 16px;border-radius:10px;font-weight:600;transition:.15s}
+.btn:hover{border-color:#ccc;background:#fafafa}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.pri:hover{background:var(--red-d)}
+.btn.dan{color:var(--red);border-color:#f3c3c8}.btn.dan:hover{background:var(--red-bg)}
+.btn.ghost{background:transparent}.btn.sm{padding:6px 11px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* inputs */
+.in,.sel,textarea.in{width:100%;border:1px solid #dcdcdc;background:#fff;border-radius:10px;padding:10px 12px;outline:none}
+.in:focus,.sel:focus,textarea.in:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(226,55,68,.12)}
+label.f{display:block;font-size:13px;font-weight:600;margin:12px 0 5px;color:#333}
+.hint{font-size:12.5px;color:var(--mute);margin-top:4px}
+.err{color:var(--red);font-size:13.5px;margin-top:8px;font-weight:600}
+/* auth */
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#fff 0%,#fdecee 100%)}
+.authcard{width:100%;max-width:440px;background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.1);padding:30px}
+.authcard h1{margin:14px 0 4px;font-size:24px;letter-spacing:-.5px}.authcard p{margin:0 0 6px;color:var(--mute)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:16px;margin-top:12px}
+.choice:hover{border-color:var(--red);background:var(--red-bg)}.choice b{display:block;font-size:16px}.choice span{color:var(--mute);font-size:13.5px}
+/* order layout */
+.order{display:grid;grid-template-columns:230px minmax(0,1fr) 370px;gap:20px;align-items:start}
+.side{position:sticky;top:112px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px;max-height:calc(100vh - 130px);overflow:auto}
+.side h4{margin:6px 10px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mute)}
+.sidebtn{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:9px 10px;border-radius:10px;font-size:14px;font-weight:500}
+.sidebtn:hover{background:#f5f5f5}.sidebtn.on{background:var(--red-bg);color:var(--red);font-weight:700}
+.sidebtn small{color:var(--mute);font-weight:600}.sidebtn.on small{color:var(--red)}
+.bar{position:sticky;top:112px;z-index:5;background:var(--bg);padding-bottom:10px}
+.search input{padding-left:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23999' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 13px center;height:46px;border-radius:12px;box-shadow:var(--sh);border-color:transparent}
+.chips{display:none;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid #ddd;background:#fff;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:600}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.sec{margin:6px 0 18px}.sec h3{margin:14px 2px 10px;font-size:17px;letter-spacing:-.2px;display:flex;align-items:center;gap:8px}.sec h3 small{color:var(--mute);font-weight:500;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{position:relative;display:flex;gap:12px;align-items:center;background:var(--card);border-radius:var(--r);padding:10px;box-shadow:var(--sh);border:1.5px solid transparent;transition:.15s}
+.card.inc{border-color:#f6c9ce}
+.card.off{opacity:.55;filter:grayscale(.6)}
+.tile{flex:none;width:72px;height:72px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:hsl(var(--h) 70% 93%);color:hsl(var(--h) 55% 35%);font-weight:800;font-size:20px}
+.tile img{width:100%;height:100%;object-fit:cover}
+.info{flex:1;min-width:0}.nm{font-weight:700;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:12.5px;color:var(--mute)}
+.unit{background:#f1f1f1;border-radius:6px;padding:1px 7px;font-weight:600;color:#555}
+.price{font-weight:700;color:var(--ink)}
+.cat{font-size:11.5px;color:var(--mute);margin-top:3px;text-transform:uppercase;letter-spacing:.4px}
+.act{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.add{border:1.5px solid var(--red);color:var(--red);background:var(--red-bg);font-weight:800;border-radius:10px;padding:8px 20px;letter-spacing:.5px}
+.add:hover{background:var(--red);color:#fff}
+.step{display:flex;align-items:center;background:var(--red);border-radius:10px;overflow:hidden}
+.step button{border:0;background:transparent;color:#fff;width:32px;height:34px;font-size:18px;font-weight:700}
+.step button:hover{background:rgba(0,0,0,.12)}
+.step input{width:46px;height:34px;border:0;text-align:center;background:#fff;color:var(--red);font-weight:800;border-radius:0;outline:none;font-size:14px}
+.na{font-size:12px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.4px}
+.sw{position:relative;width:38px;height:22px;flex:none}.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.sw i{position:absolute;inset:0;background:#ccc;border-radius:99px;transition:.2s}.sw i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+i{background:var(--ok)}.sw input:checked+i:after{transform:translateX(16px)}
+.empty{text-align:center;padding:50px 20px;color:var(--mute);background:#fff;border-radius:var(--r);box-shadow:var(--sh)}
+.empty b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+/* cart */
+.cart{position:sticky;top:112px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);display:flex;flex-direction:column;max-height:calc(100vh - 130px)}
+.cart header{padding:16px 16px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.cart header h3{margin:0;font-size:18px}.cart .x{display:none;border:0;background:#f1f1f1;border-radius:50%;width:32px;height:32px;font-size:18px}
+.lines{overflow:auto;padding:6px 16px;flex:1;min-height:80px}
+.line{padding:12px 0;border-bottom:1px dashed var(--line)}.line:last-child{border:0}
+.line .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.line .t b{font-size:14px;overflow-wrap:anywhere}.line .t small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+.line .b{display:flex;gap:8px;align-items:center;margin-top:8px}
+.line .cm{flex:1;border:1px solid #e3e3e3;border-radius:8px;padding:6px 9px;font-size:13px;min-width:0}
+.line .rm{border:0;background:transparent;color:#aaa;font-size:18px;padding:0 4px}.line .rm:hover{color:var(--red)}
+.cfoot{padding:14px 16px;border-top:1px solid var(--line);background:#fcfcfc;border-radius:0 0 var(--r) var(--r)}
+.sum{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.sum b{font-size:15px}
+.cfoot .btn{width:100%;margin-top:8px;padding:12px}
+#cartbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;display:none}
+#cartbar button{width:100%;border:0;background:var(--red);color:#fff;border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;font-weight:700;box-shadow:0 8px 24px rgba(226,55,68,.4)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:49;display:none}
+/* tables */
+.panel{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:16px}
+.panel h3{margin:0 0 4px;font-size:17px}.panel>p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.tools .grow{flex:1;min-width:180px}.tools .sel{width:auto}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+th{background:#fafafa;text-align:left;padding:10px 12px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-bottom:1px solid #f2f2f2;vertical-align:middle}tr:last-child td{border:0}tr:hover td{background:#fcfcfc}
+td.n{font-weight:600;overflow-wrap:anywhere;min-width:200px}td.r{text-align:right;white-space:nowrap}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.3px}
+.b-new{background:#e4f7ee;color:#0e8057}.b-upd{background:#fff3dc;color:#a76a00}.b-dup{background:#fde4e6;color:#b3202c}.b-same{background:#eee;color:#666}
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--red-bg);padding:10px 14px;border-radius:12px;margin-bottom:12px;font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.kv div{background:#f7f7f8;border-radius:12px;padding:10px 12px}.kv b{display:block;font-size:22px}.kv span{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+pre.code{background:#16181d;color:#e6e6e6;padding:14px;border-radius:12px;overflow:auto;font-size:12.5px;max-height:260px;margin:8px 0}
+/* modal */
+.mroot{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal.wide{max-width:900px}
+.mh{padding:18px 20px 10px;display:flex;justify-content:space-between;align-items:center}.mh h3{margin:0;font-size:19px}
+.mh button{border:0;background:#f1f1f1;border-radius:50%;width:32px;height:32px;font-size:18px}
+.mb{padding:4px 20px 14px;overflow:auto}
+.mf{padding:12px 20px 18px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
+.radio{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer}
+.radio:has(input:checked){border-color:var(--red);background:var(--red-bg)}.radio input{margin-top:3px;accent-color:var(--red)}.radio small{display:block;color:var(--mute)}
+.drop{border:2px dashed #d5d5d5;border-radius:14px;padding:22px;text-align:center;color:var(--mute);margin-top:6px}.drop.over{border-color:var(--red);background:var(--red-bg)}
+#toasts{position:fixed;right:16px;top:16px;z-index:200;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 32px)}
+.toast{background:#222;color:#fff;padding:11px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:14px;animation:in .2s}
+.toast.err{background:var(--red)}.toast.ok{background:#12805a}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.imgprev{width:84px;height:84px;border-radius:12px;background:#f1f1f1;overflow:hidden;display:grid;place-items:center;color:#aaa;flex:none}.imgprev img{width:100%;height:100%;object-fit:cover}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.otbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:12px;box-shadow:var(--sh);padding:10px 14px;margin-bottom:10px;font-weight:700}
+#newbanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:150;width:min(540px,calc(100vw - 24px))}
+.nb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:2px solid var(--red);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:in .2s}.nb span{flex:1;color:var(--mute);font-size:14px;min-width:120px}
+.upbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#fff7e0;border-bottom:1px solid #f0d58a;padding:10px 20px;font-size:14px}.upbar span{flex:1;min-width:200px}
+/* responsive */
+@media (max-width:1180px){
+ .order{grid-template-columns:200px minmax(0,1fr)}
+ .cart{position:fixed;right:0;top:0;bottom:0;width:min(420px,100vw);max-height:none;border-radius:0;z-index:50;transform:translateX(105%);transition:transform .25s}
+ .cart.open{transform:none}.cart .x{display:block}.scrim.open{display:block}
+ #cartbar.show{display:block}
+}
+@media (max-width:760px){
+ .top{padding:8px 12px}.tabs{padding:6px 12px;top:51px}main{padding:12px 12px 110px}
+ .who span{display:none}
+ .order{grid-template-columns:minmax(0,1fr)}.side{display:none}
+ .chips{display:flex}.bar{top:100px}
+ .grid{grid-template-columns:1fr}
+ .row2{grid-template-columns:1fr}
+ .mroot{align-items:flex-end;padding:0}.modal{border-radius:20px 20px 0 0;max-height:94vh}
+ .pill{display:none}
+}
+</style>
 </head>
 <body>
-  <main class="container">
-    <header class="header">
-      <div>
-        <h1>Where Do Your 24 Hours Go?</h1>
-        <p class="subtitle">Plan your day, track your time, and see where every hour goes.</p>
-      </div>
-      <button class="reset-btn" id="resetBtn" type="button">Reset All</button>
-    </header>
+<div id="app"></div>
+<div id="toasts"></div>
+<div id="mroot"></div>
+<noscript>This tool needs JavaScript.</noscript>
+<script>
+'use strict';
+/* =====================================================================
+   ORDER DESK — restaurant ordering + CSV generator (single file)
+   Storage: browser localStorage (default) or Firebase Auth + Firestore.
+   ===================================================================== */
+const CSV_HEADER = ['Category Name','Item Name','Unit','Quantity','Comment'];   // exact, from the sample files
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC4wDQ0NY776kEwmZljEU0teo8mA-i4SWQ",
+  authDomain: "newt-23d00.firebaseapp.com",
+  projectId: "newt-23d00",
+  storageBucket: "newt-23d00.firebasestorage.app",
+  messagingSenderId: "1069106440762",
+  appId: "1:1069106440762:web:037667fcf9f71d24302303",
+  measurementId: "G-KSRQLS76ZN"
+};   // built-in Firebase project (newt-23d00)
+const SYNTH_DOMAIN = 'orders.local';   // Firebase mode: a login without "@" becomes <name>@orders.local
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const SEEDS = [{"name": "Template 1.csv (full list)", "count": 564, "text": "Category Name,Item Name,Unit,Quantity,Comment\r\nVEGETABLE,FRESH OREGANO,KG,,\r\nCROCKERY,CREW SET PAPPER ,NOS,,\r\nDRY STORE,CHAT MASALA,PKT (500 GM),,\r\nBAKERY PRODUCTS,BISCOFF TRES LECHES CAKE,NOS,,\r\nVEGETABLE,CELERY,KG,,\r\nDAIRY,AMUL BUTTER,PKT (500 GM),,\r\nCROCKERY,THAI CURRY BOWL,NOS,,\r\nDRY STORE,JASMINE RICE,KG,,\r\nVEGETABLE,GREEN CHILLIS BIG,KG,,\r\nVEGETABLE,TOMATOES,KG,,\r\nPACKAGING,MASKING TAPE,PKT (6 PC),,\r\nVEGETABLE,ICEBERG LETTUCE,KG,,\r\nBAKERY PRODUCTS,BLUEBERRY CHEESECAKE JAR,NOS,,\r\nBAKERY PRODUCTS,CHOCOLATE MUD CAKE (500GM),NOS,,\r\nCLEANING MATERIALS AND OTHER,ACID,CAN (1 LT),,\r\nCROCKERY,CREW SET SALT ,NOS,,\r\nCLEANING MATERIALS AND OTHER,MAGIC CLEANING PAD- SPONGE WIPES,PKT (3 PC),,\r\nCROCKERY,KETCHUP BOTTLE,NOS,,\r\nDRY STORE,JAPANESE MAYO(VEG),PKT(310 GM),,\r\nDAIRY,RICH CHOCOLATE ICE CREAM,PKT (5 LT),,\r\nDRY STORE,WHOLE BLACK URAD DAL,KG,,\r\nCLEANING MATERIALS AND OTHER,FINEX POWER SCRUB,NOS,,\r\nDAIRY,MANGO ICE CREAM,PKT (5 LT),,\r\nDRY STORE,POTATO STARCH.,KG,,\r\nCROCKERY,PULSE HIGHBALL GLASS,NOS,,\r\nDRY STORE,COCONUT MILK POWDER,PKT (1 KG),,\r\nCROCKERY,BABY PLATES,NOS,,\r\nDRY STORE,SALT SACHET,PKT (500 PC),,\r\nDRY STORE,Icing Sugar,KG,,\r\nVEGETABLE,FROZEN SWEET CORN,PKT (1 KG),,\r\nCROCKERY,BLACK STARTER PLATE ,NOS,,\r\nDRY STORE,SUGAR,PKT (5 KG),,\r\nDRY STORE,GUD-JAGGERY,KG,,\r\nCLEANING MATERIALS AND OTHER,SPRAY GUN BOTTLE,Piece,,\r\nDRY STORE,RAI MUSTARD SEEDS,KG,,\r\nVEGETABLE,MICRO GREENS,KG,,\r\nVEGETABLE,LIME LEAVES,KG,,\r\nMISCELLANEOUS,CASH ITEM,NOS,,\r\nCROCKERY,HOT CHOCOLATE CUP,NOS,,\r\nDRY STORE,TAHINI -RESTAURANT,PKT (500 GM),,\r\nDRY STORE,CLOVE,KG,,\r\nDAIRY,PANEER,KG,,\r\nBAKERY PRODUCTS,LOTUS BISCOFF BISCUITS-250GM,PKT (32 PC),,\r\nPACKAGING,BRANDED BROWN PAPER BAG,PKT (100 PC),,\r\nCLEANING MATERIALS AND OTHER,NEPTHON BALL,PKT (7 PC),,\r\nCROCKERY,WOODEN PIZZA  7 INCH,NOS,,\r\nTEMPORARY,BUTTER PAPER 12*12,NOS,,\r\nDRY STORE,BAMBOO SHOOT (425 GM),TIN (425 GM),,\r\nDRY STORE,MACRONI PASTA,PKT (1 KG),,\r\nPACKAGING,NINIS BUTTER PAPER PAPER 12*12,PKT (100 PC),,\r\nFUEL,GAS CYLINDER -21KG,NOS,,\r\nPACKAGING,BURGER STICK,PKT (100 PC),,\r\nCLEANING MATERIALS AND OTHER,DUSTPAN WITH BRUSH SET,NOS,,\r\nDRY STORE,SUSHI NORI SHEET (50 PC),PKT (50 PC),,\r\nBAKERY PRODUCTS,BELGUIM PRALINE CAKE 500 GM,PC,,\r\nDUMMY RM,DUMMY RM,NOS,,\r\nDRY STORE,RED CHILLI POWDER (5 KG),PKT (5 KG),,\r\nDRY STORE,PAPAD,KG (77 PC),,\r\nPACKAGING,NINIS 190ML HOT CHOCOLATE JAR,BOX(48 PC),,\r\nDRY STORE,TRUFFLE OIL,BTL (250 ML),,\r\nCROCKERY,SHORT GLASS 30 ML,NOS,,\r\nCROCKERY,STARTER PLATE,NOS,,\r\nDRY STORE,STAFF RICE,BAG(30 KG),,\r\nVEGETABLE,MOSAMBI,KG,,\r\nVEGETABLE,SARSO,KG,,\r\nDRY STORE,WHITE TIL- SEAME SEEDS,KG,,\r\nDRY STORE,ALMOND,KG,,\r\nPACKAGING,CONTAINER 100ML,PKT (50 PC),,\r\nCLEANING MATERIALS AND OTHER,SOFT BROOM,PC,,\r\nVEGETABLE,CAPSICUM GREEN,KG,,\r\nBAKERY PRODUCTS,MANGO TRES LECHES CAKE,NOS,,\r\nCLEANING MATERIALS AND OTHER,COLIN,CAN (5 LT),,\r\nTEMPORARY,DAVINCI SYRUP PUMP,NOS,,\r\nBAKERY PRODUCTS,SKILLET BELGAIN CHOCOLATE FUDGE COOKIE,Piece,,\r\nVEGETABLE,GREEN APPLE,KG,,\r\nDRY STORE,WHITE URAD DAL.,KG,,\r\nTEMPORARY,DISCONTINUED   BOCCONCCINI CHEESE IN GM,PKT (250 GM),,\r\nCROCKERY,CHAMPANGE FLUTE,NOS,,\r\nDRY STORE,SCOTTI ARBORIO RICE,PKT (1 KG),,\r\nDRY STORE,WATERCHESTNUT,TIN (567 GM),,\r\nPACKAGING,PIPING BAG,PKT (100 PC),,\r\nDRY STORE,BREAD CRUMBS,PKT (1 KG),,\r\nCLEANING MATERIALS AND OTHER,BOTTLE BRUSH,NOS,,\r\nCROCKERY,NIRO QUARTER PLATE 6 INCH,NOS,,\r\nCROCKERY,LASAGNA DISH(WOODEN SET),NOS,,\r\nDRY STORE,WHITE RAJMA,KG,,\r\nDRY STORE,SOYA WADI,PKT (1 KG),,\r\nDRY STORE,Black fungus,KG,,\r\nDRY STORE,RUM BARREL COLD BREW COFFEE BLEND,KG,,\r\nCROCKERY,CENTERA HIGHBALL,NOS,,\r\nPACKAGING,BBN CARRY BAG SMALL,NOS,,\r\nPACKAGING,NINIS STRAW PIPE (PRINTED) 6MM,PKT (100 PC),,\r\nDRY STORE,KASHMIRI CHILLI POWDER,PKT (1 KG),,\r\nDRY STORE,STAR ANISE,KG,,\r\nBEVERAGES,MONIN CRANBERRY SYRUP (700 ML),BTL (1 LT),,\r\nCROCKERY,BASKET,NOS,,\r\nVEGETABLE,PAPAYA,KG,,\r\nBAKERY PRODUCTS,KOREAN BUNS,PKT (2 PC),,\r\nCROCKERY,BEER MUG  ICED TEA GLASS,NOS,,\r\nCROCKERY,TEA CUP,NOS,,\r\nBEVERAGES,JAMUN FROZEN,KG,,\r\nBAKERY PRODUCTS,WHOLE WHEAT JUMBO BREAD,NOS,,\r\nDRY STORE,WHOLE MOONG,KG,,\r\nBAKERY PRODUCTS,CARROT CAKE,NOS,,\r\nPACKAGING,CHOPS STICK,PKT (100 PC),,\r\nBEVERAGES,COCONUT WATER,BTL(180 ML),,\r\nBEVERAGES,CHOCOLATE TOPPING,BTL (1.3 LT),,\r\nDRY STORE,MUSHROOMS SLICE,TIN (800 GM),,\r\nSWEET,LACHHA RABDI,KG,,\r\nCROCKERY,A.P SPOON,NOS,,\r\nPACKAGING,NIRO TRAY LINER,PKT (500 PC),,\r\nSWEET,GULAB JAMUN IN KG,KG,,\r\nBAKERY PRODUCTS,WHOLE WHEAT FRENCH LOAF,NOS,,\r\nDRY STORE,MONIN PEACH SYRUP,BTL (1 LT),,\r\nDRY STORE,BADI ELAICHI,PKT (100 GM),,\r\nDRY STORE,JALAPENO SLICE,TIN (2.9 KG),,\r\nDRY STORE,CREATIVE 3P BATTER,KG,,\r\nCROCKERY,CREW SET OREGANO ,NOS,,\r\nCROCKERY,ELSIA COCKTAIL GLASS,NOS,,\r\nCROCKERY,DUBBLE ROCK WHISKEY GLASS,NOS,,\r\nPACKAGING,CLING FILM WRAP,NOS,,\r\nCROCKERY,SERVICE FORK ,NOS,,\r\nDRY STORE,GREEN THAI CURRY PASTE,PKT (1 KG),,\r\nBAKERY PRODUCTS,DARK CHOCOLATE SOIL,KG,,\r\nCROCKERY,PASTA PLATE,NOS,,\r\nBEVERAGES,DAVINCI MINT SYRUP,BTL (750 ML),,\r\nDRY STORE,TOMATO KETCHUP,PKT (2 KG),,\r\nBAKERY PRODUCTS,CROISSANT,PKT (2 PC),,\r\nPACKAGING,NINIS TABLE MAT-PLASTIC,NOS,,\r\nBEVERAGES,DAVINCI CARAMEL SYRUP,NOS (750 ML),,\r\nDRY STORE,PEELED TOMATO,PKT (2.5 KG),,\r\nCLEANING MATERIALS AND OTHER,PHYNAIL,CAN (5 LT),,\r\nDRY STORE,BLACK SALT,PKT (1 KG),,\r\nCLEANING MATERIALS AND OTHER,GARBAGE BAG BIG,PKT (10KG),,\r\nCROCKERY,HOT- POT BARATAN,NOS,,\r\nDRY STORE,MIX PICKLE,JAR (5 KG),,\r\nBAKERY PRODUCTS,LOTUS BISCOFF SPREAD,JAR (400 GM),,\r\nDRY STORE,GARAM MASALA,PKT (500 GM),,\r\nDRY STORE,MUSTARD OIL,BTL (1 LT),,\r\nVEGETABLE,CHINESE CABBAGE,KG,,\r\nVEGETABLE,PUMPKIN,KG,,\r\nDAIRY,CURD,KG,,\r\nVEGETABLE,KIWI,KG,,\r\nDRY STORE,GREEN CHILLI SAUCE,BTL (680 ML),,\r\nDRY STORE,BALSAMIC VINEGER,BTL (500 ML),,\r\nDAIRY,BOCCONCCINI CHEESE IN GM (200 GM),PKT (200 GM),,\r\nDRY STORE,CORN FLOUR,PKT (1 KG),,\r\nBAKERY PRODUCTS,BLOOMING BUNS 4 INCH,PKT (2 PC),,\r\nDRY STORE,OREGANO MIX HERBS,PKT (1 KG),,\r\nVEGETABLE,FRESH PINEAPPLE,KG,,\r\nBAKERY PRODUCTS,CHOCOLATE ADDITION (TRUFFLES) CAKE 500 GM,PC,,\r\nPACKAGING,DIP BOWL NIRO-50ML,PKT (50 PC),,\r\nDRY STORE,KASURI METHI,PKT (500 GM),,\r\nVEGETABLE,POCKCHOY,KG,,\r\nCROCKERY,DESSERT SPOON ,NOS,,\r\nDAIRY,KESAR PISTA ICE CREAM,PKT (5 LT),,\r\nDRY STORE,BAKING POWDER,PKT (100 GM),,\r\nDRY STORE,BAMBOO SHOOT (850 GM),TIN (850 GM),,\r\nCROCKERY,DECANTER,NOS,,\r\nCROCKERY,HOT CHOCOLATE SAUCER,NOS,,\r\nCLEANING MATERIALS AND OTHER,GARBAGE BAG SMALL IN PC,PKT (30 PC),,\r\nPACKAGING,NINIS POP UP TISSUE,PKT (150 PC),,\r\nDRY STORE,NESCAFE COFFEE POWDER,PKT (500 GM),,\r\nBEVERAGES,ICE,PKT (5 KG),,\r\nPACKAGING,NINIS CONTAINER 500 ML,PKT (50 PC),,\r\nDRY STORE,BAKED BEANS,TIN (450 GM),,\r\nCROCKERY,HOT COFFEE  SAUCER,NOS,,\r\nCROCKERY,NIRO BABY PLATE,NOS,,\r\nCLEANING MATERIALS AND OTHER,KITCHEN CAP,PKT (100 PC),,\r\nVEGETABLE,CABBAGE,KG,,\r\nBEVERAGES,SODA,BOX (24 BTL X 750 ML),,\r\nBEVERAGES,BLUEBERRY CRUSH,NOS (750 ML),,\r\nBEVERAGES,LOVELY LEMONADE MASALA,PKT (500 GM),,\r\nDRY STORE,QUINIA SEEDS,PKT (500 GM),,\r\nCROCKERY,VIVA FORTED LONG GLASS ,NOS,,\r\nPACKAGING,NINIS CONTAINER 250 ML,PKT (50 PC),,\r\nCLEANING MATERIALS AND OTHER,AIRFRESHNER BOTTLE,NOS,,\r\nDRY STORE,GC SWEET CORN- CREAM STYLE,TIN (450 GM),,\r\nDRY STORE,COCOA GOURMA COFFEE POWDER,PKT (1 KG),,\r\nDRY STORE,CHIA SEED,KG,,\r\nCLEANING MATERIALS AND OTHER,CHEX DUSTER,NOS,,\r\nPACKAGING,SILVER FOIL,NOS,,\r\nPACKAGING,WOODEN KNIFE,NOS,,\r\nVEGETABLE,ORANGE,KG,,\r\nDRY STORE,WHITENER/ MILK POWDER,PKT (1 KG),,\r\nBAKERY PRODUCTS,CHOCOLATE MUD CAKE JAR,NOS,,\r\nDRY STORE,RED CHILLI POWEDER (2 KG),PKT (2 KG),,\r\nDRY STORE,MAUSAM VINAGER,BTL (650 ML),,\r\nCLEANING MATERIALS AND OTHER,TABLE CLEANING SPONGE,NOS,,\r\nDRY STORE,TORTILLA WRAP,BOX(120 PC),,\r\nCROCKERY,SS KADHAI,NOS,,\r\nBEVERAGES,DAVINCI KALAKHATTA SYRUP,BTL (750 ML),,\r\nVEGETABLE,LEMON,KG,,\r\nPACKAGING,NIRO BURGER/ FRIES BOX,PKT (25 PC),,\r\nDRY STORE,PENNE PASTA,PKT (500 GM),,\r\nCLEANING MATERIALS AND OTHER,YAMUNA TOILET CLEANER (HARPIC),CAN (5 LT),,\r\nBAKERY PRODUCTS,NEWYORK STYLE CHEESECAKE,NOS,,\r\nBAKERY PRODUCTS,HAZELNUT PISTACHIO BURNT BASQUE CHEESECAKE,PC,,\r\nBAKERY PRODUCTS,TIRAMISU CAKE TUB,NOS,,\r\nBEVERAGES,NINIS MINERAL WATER,BOX (12 PC),,\r\nCROCKERY,FONDUE PLATE,NOS,,\r\nCROCKERY,HOT COFFEE  CUP,NOS,,\r\nBAKERY PRODUCTS,WHOLE WHEAT PITA BREAD,PKT (2 PC),,\r\nDRY STORE,NINIS SUGAR SACHET BROWN,PKT (200 PC),,\r\nDRY STORE,MASALA LEMONADE SEASONING,PKT (500 GM),,\r\nPACKAGING,CARRY BAG 9X9X4 (SMALL),PKT (50 PC),,\r\nDRY STORE,DRY YEAST,PKT (500 GM),,\r\nVEGETABLE,CAULIFLOWER,KG,,\r\nDRY STORE,TAHINI (450 GM),PKT (450 GM),,\r\nPACKAGING,NINIS CHAAS BOTTLE -200ML,PKT (100 PC),,\r\nDRY STORE,Agar agar powder,PKT (500 GM),,\r\nBEVERAGES,MONIN GRENDAINE SYRUP,BTL (1 LT),,\r\nCROCKERY,FORK,NOS,,\r\nCROCKERY,CHUTNEY BOWL,NOS,,\r\nVEGETABLE,ORANGE MALTA,KG,,\r\nDRY STORE,KEWDA WATER,BTL (250 ML),,\r\nDRY STORE,KAJU TWO PIECE,PKT (1 KG),,\r\nDAIRY,CREAM CHEESE,PKT (1 KG),,\r\nCLEANING MATERIALS AND OTHER,SUPADI,NOS,,\r\nCROCKERY,MATKI  (CERAMIC HANDI),NOS,,\r\nCROCKERY,BEER MUG,NOS,,\r\nVEGETABLE,WATERMELON,KG,,\r\nCLEANING MATERIALS AND OTHER,HAND WASH,BTL (1 LT),,\r\nBAKERY PRODUCTS,FRESH MANGO CAKE 1KG,NOS,,\r\nDRY STORE,TOMATO PASTE,PKT (900 GM),,\r\nVEGETABLE,AVOCADO IN KG,KG,,\r\nBEVERAGES,MONIN CRANBERRY SYRUP,BTL (1 LT),,\r\nBAKERY PRODUCTS,BELGIAN MOUSSE PASTRY,NOS,,\r\nDRY STORE,GROUNDNUT ROASTED PEANUTS,KG,,\r\nVEGETABLE,WAFER POTATO,KG,,\r\nDRY STORE,PARI TOOR DAL,BAG(30 KG),,\r\nCLEANING MATERIALS AND OTHER,NIRMA,PKT (500 GM),,\r\nPACKAGING,PAPER ROUND PLATE -7INCH,PKT (50 PC),,\r\nDRY STORE,DRY KOKAM,KG,,\r\nVEGETABLE,ZUCCINI ( GREEN),KG,,\r\nCROCKERY,SPOON,NOS,,\r\nVEGETABLE,SPINACH,KG,,\r\nBAKERY PRODUCTS,FOCACCIA BREAD,NOS,,\r\nCROCKERY,DINNER PLATE,NOS,,\r\nVEGETABLE,MUSTARD MICROGREENS.,KG,,\r\nDRY STORE,METHI DANA,KG,,\r\nCROCKERY,SOUP BOWL ,NOS,,\r\nDRY STORE,TABSCO SAUCE,BTL (60 ML),,\r\nCROCKERY,JUICE GLASS,NOS,,\r\nSWEET,MARBLE GULAB JAMBOO PC,PKT (100 PC),,\r\nFROZEN,NINIS VEG MOMOS (JAIN),PKT (50 PC),,\r\nPACKAGING,NINIS 190ML HOT CHOCOLATE JAR LID,BOX(48 PC),,\r\nCROCKERY,CHINESE CIGAR SHOT GLASS,NOS,,\r\nBAKERY PRODUCTS,CHOCOLATE BROWNI BITES WITH GANACHE( FOR DIWALI SPECIAL PARTY PAKAGE DESERT),NOS,,\r\nVEGETABLE,BROCCOLI,KG,,\r\nBAKERY PRODUCTS,NUTELLA CHEESECAKE JAR,NOS,,\r\nBAKERY PRODUCTS,SOUR DOUGH BREAD,NOS,,\r\nTEMPORARY,MUKHWAS (RIM ZIM),KG,,\r\nCROCKERY,CERAMIC KETTLE ,NOS,,\r\nBEVERAGES,MONIN MINT SYRUP,BTL (1 LT),,\r\nDRY STORE,KITCHEN KING MASALA,PKT (500 GM),,\r\nFROZEN,FRENCH FRIES MASALA,PKT (1.5 KG),,\r\nMISCELLANEOUS,TABLE STAND,NOS,,\r\nDRY STORE,BLACK PEPPER SACHET,PKT (500 PC),,\r\nCROCKERY,MARTINI GLASS,NOS,,\r\nPACKAGING,NINIS CONTAINER 750 ML,PKT (50 PC),,\r\nDRY STORE,DESI CHANA,KG,,\r\nDRY STORE,ELAICHI GREEN CARDAMON,PKT (500 GM),,\r\nBEVERAGES,DAVINCI PEACH SYRUP,BTL (750 ML),,\r\nDRY STORE,WHITE VINEGAR(TOPS),BTL (650 ML),,\r\nCLEANING MATERIALS AND OTHER,GUMSHOES- SIZE-8,NOS,,\r\nDAIRY,CREAM BOCCONCCINI FIORDILLATTE CHERRY,PKT (250 GM),,\r\nVEGETABLE,ANAR-POMEGRANATE,KG,,\r\nCLEANING MATERIALS AND OTHER,HAND GLOVES,PKT (100 PC),,\r\nCROCKERY,CREW SET CHILLY FLAKES,NOS,,\r\nCLEANING MATERIALS AND OTHER,LIQUID SOAP,TIN (5 LT),,\r\nDRY STORE,CREATIVE BREADING CRUMB,KG,,\r\nBEVERAGES,MONIN HAZELNUT SYRUP,BTL (1 LT),,\r\nVEGETABLE,GARLIC,KG,,\r\nBEVERAGES,MONIN CUCUMBER SYRUP,BTL (1 LT),,\r\nTEMPORARY,SWA ELDER FLOWER SYRUP (500 ML),BTL (500 ML),,\r\nVEGETABLE,BEET,KG,,\r\nCROCKERY,DAL BOWL,NOS,,\r\nDRY STORE,PREMIUM DARK SOY SAUCE,BTL (500 ML),,\r\nVEGETABLE,THAI CHILLIES,PKT (1 KG),,\r\nBEVERAGES,DAVINCI GRENADINE SYRUP,BTL (750 ML),,\r\nVEGETABLE,WHITE ONION,KG,,\r\nDRY STORE,CHILLI FLAKES,KG,,\r\nCROCKERY,KNIFE,NOS,,\r\nCROCKERY,TRAY (RECTANGLE),NOS,,\r\nBAKERY PRODUCTS,CHOCOLATE MUD CAKE -CUTTING,NOS,,\r\nPACKAGING,750 ML CONTAINER -SQUARE,PKT (50 PC),,\r\nPACKAGING,NINIS 300ML ROUND 43MM LUG BOTTLE LID,BOX(48 PC),,\r\nDRY STORE,AROMAT SEASONING POWDER,PKT (500 GM),,\r\nCROCKERY,A.P FORK ,NOS,,\r\nCROCKERY,300 ML GLASS ,NOS,,\r\nVEGETABLE,ACHARI MIRCH,KG,,\r\nBAKERY PRODUCTS,BELGUIM CHOCOLATE CAKE 1KG,NOS,,\r\nBEVERAGES,REDBULL,NOS,,\r\nBAKERY PRODUCTS,TIRAMISU PASTRY (150 GM),NOS,,\r\nDRY STORE,Madaras Curry Powder,PKT (500 GM),,\r\nDRY STORE,DEGGI MIRCHI POWDER,PKT (500 GM),,\r\nBEVERAGES,MONIN BLOOD ORANGE SYRUP,BTL (1 LT),,\r\nCROCKERY,WHISKEY GLASS,NOS,,\r\nDRY STORE,PERI PERI SEASONING JAIN,PKT (1 KG),,\r\nDRY STORE,WHOLE JEERA,KG,,\r\nDRY STORE,NUTMAG (JAYFAL),PKT (1 KG),,\r\nBEVERAGES,STRAWBERRY CRUSH,BTL (1 LT),,\r\nDRY STORE,OREO BISCUIT,PKT (13 PC),,\r\nVEGETABLE,BLACK GRAPES,KG,,\r\nCROCKERY,WATER GALSS ,NOS,,\r\nBEVERAGES,MONIN WATERMELON SYRUP,BTL (1 LT),,\r\nCLEANING MATERIALS AND OTHER,PLASTIC BRUSH,PKT (12 PC),,\r\nDRY STORE,TABLE RICE 999,BAG(30 KG),,\r\nPACKAGING,WOODEN FORKS,PKT (100 PC),,\r\nVEGETABLE,LEMON GRASS,KG,,\r\nVEGETABLE,BRINGLE,KG,,\r\nDRY STORE,BAMBOO SHOOT 552GM,TIN (552 GM),,\r\nPACKAGING,KITCHEN ROLL REGUALR,PC,,\r\nDRY STORE,WHOLE BLACK PEPPER,KG,,\r\nCLEANING MATERIALS AND OTHER,DANDO,Piece,,\r\nVEGETABLE,CAPSICUM YELLOW,KG,,\r\nPACKAGING,TOOTHPICK,PKT (100 PC),,\r\nVEGETABLE,MINT,KG,,\r\nDRY STORE,VARIYALI,KG,,\r\nTEMPORARY,CUSHION DOOR MAT,NOS,,\r\nCROCKERY,SERVICE SPOONS,NOS,,\r\nDRY STORE,Sesame seed roasted,KG,,\r\nDRY STORE,SUSHI GINGER PICKLE,PKT (1.5 KG),,\r\nBAKERY PRODUCTS,PISTA TIRAMISU MINI TUB,NOS,,\r\nDRY STORE,KABULI CHANA,KG,,\r\nVEGETABLE,RAW BANANA IN KG,KG,,\r\nVEGETABLE,THAI GINGER,KG,,\r\nDRY STORE,SOY SAUCE KIKOMON,BTL (1 LT),,\r\nBAKERY PRODUCTS,PIZZA BASE 10 INCH -EXTRA THIN CRUST,PKT (5 PC),,\r\nDRY STORE,Gari,PKT (500 GM),,\r\nDRY STORE,RED CHILLI SAUCE,BTL (680 ML),,\r\nDRY STORE,TAJ LAKDA- CINNMON STICK,KG,,\r\nFROZEN,FRENCH FRIES 9MM,PKT (2.5 KG),,\r\nPACKAGING,BBN CARRY BAG BIG,NOS,,\r\nBAKERY PRODUCTS,STRAWBERRY TRES LECHES CAKE,NOS,,\r\nCROCKERY,MARGARITA GLASS,NOS,,\r\nCROCKERY,BARGANDY GLASS,NOS,,\r\nDRY STORE,WHOLE RED CHILLI (TADKA),KG,,\r\nPACKAGING,NINIS WET TISSUE,PKT (100 PC),,\r\nDRY STORE,SUNDRIED TOMATO WITH OIL (315 GM),JAR (315 GM),,\r\nCROCKERY,SHORT GLASS 60ML,NOS,,\r\nCROCKERY,NIRO GLASS BOTTLE,NOS,,\r\nDRY STORE,TOGARASHI POWDER,PKT (300 GM),,\r\nCLEANING MATERIALS AND OTHER,WET MOP,Piece,,\r\nVEGETABLE,GREEN BEANS,KG,,\r\nBAKERY PRODUCTS,NUTELLA MOUSSE CAKE -CUTTING,NOS,,\r\nPACKAGING,STIR,PKT (500 PC),,\r\nBEVERAGES,DAVINCI CRANBERRY SYRUP,BTL (750 ML),,\r\nCLEANING MATERIALS AND OTHER,SUMA GRILL,CAN (5 LT),,\r\nPACKAGING,NINIS-NIRO-BBN BUTTER PAPER,PKT (1000 PC),,\r\nDRY STORE,U.S. MUSTURD SAUCE,BTL (227 ML),,\r\nDAIRY,GHEE,PKT (1 KG),,\r\nVEGETABLE,PARSLEY,KG,,\r\nCLEANING MATERIALS AND OTHER,URINAL SCREEN,NOS,,\r\nDRY STORE,NOODLES (TOPS),KG,,\r\nCROCKERY,COLLING GLASS,NOS,,\r\nDRY STORE,CHANA DAL,KG,,\r\nPACKAGING,NINIS STRAW PIPE (NON PRINTED)10MM,PKT (100 PC),,\r\nDRY STORE,SUSHI VINEGER,BTL (1.8 LT),,\r\nVEGETABLE,CAPSICUM RED,KG,,\r\nPACKAGING,BENTO BOX,PKT (50 PC),,\r\nPACKAGING,NINIS PIZZA BOX 10 INCH,PKT (50 PC),,\r\nDRY STORE,WHOLE WHITE PEPPER,KG,,\r\nCLEANING MATERIALS AND OTHER,CASUTIC -R,KG,,\r\nCLEANING MATERIALS AND OTHER,WET MOP REFILL,NOS,,\r\nDRY STORE,WALNUT,PKT (250 GM),,\r\nDRY STORE,SRIRACHA DRESSING,PKT (1 KG),,\r\nDAIRY,RICH COOKING CREAM,PKT (1 LT),,\r\nPACKAGING,DIP BOWL LID NIRO -50 ML,PKT (50 PC),,\r\nDRY STORE,OREGANO SACHET,PKT (300 PC),,\r\nDRY STORE,MAIDA,BAG(30 KG),,\r\nBAKERY PRODUCTS,LAVASH CHIPS,PKT (250 GM),,\r\nCLEANING MATERIALS AND OTHER,FLOOR CLEANER,CAN (5 LT),,\r\nDRY STORE,ANJEER,PKT (250 GM),,\r\nCROCKERY,SOUP SPOON ,NOS,,\r\nBAKERY PRODUCTS,PITA POCKET (2 PC),PKT (2 PC),,\r\nDAIRY,FRESH CREAM,PKT (1 LT),,\r\nCROCKERY,NAPKIN STAND ,NOS,,\r\nBAKERY PRODUCTS,TRIPPLE CHOCOLATE MOUSSE,NOS,,\r\nPACKAGING,CARRY BAG 13X10X10 (BIG),PKT (50 PC),,\r\nBEVERAGES,MONIN GREEN MINT SYRUP,BTL (1 LT),,\r\nCROCKERY,ESSPRESO ,NOS,,\r\nBAKERY PRODUCTS,PERI PERI CHEESE LAVAS (250 GM),PKT (250 GM),,\r\nBAKERY PRODUCTS,BELGUIM MOUSSE CREAM,KG,,\r\nCROCKERY,LONG SPOON ,NOS,,\r\nDRY STORE,MASALA BOONDI,KG,,\r\nDRY STORE,ROSEMARY- DRY,PKT (1 KG),,\r\nDRY STORE,MUSKMELON SEEDS,PKT (1 KG),,\r\nDRY STORE,MAYONNAISE,PKT (1 KG),,\r\nDRY STORE,GC PINEAPPLE TIN- TIDBITS,TIN (850 GM),,\r\nCLEANING MATERIALS AND OTHER,CLEANING TABLET- COFFEE MACHINE CLEANING,NOS,,\r\nBAKERY PRODUCTS,NUTELLA FERREROCAKE (500 GM),PC,,\r\nVEGETABLE,ASPARAGUS,KG,,\r\nDAIRY,NACHOS CHEESE SPREAD (2 KG),PKT (2 KG),,\r\nCLEANING MATERIALS AND OTHER,DUSTBIN,NOS,,\r\nVEGETABLE,STAFF VEG,KG,,\r\nVEGETABLE,CHERRY TOMATO,KG,,\r\nDRY STORE,MIX DAL,KG,,\r\nDRY STORE,PICKLE SACHET,PKT (125 PC),,\r\nDRY STORE,JAIN TOMATO KETCHUP SACHET,NOS,,\r\nDRY STORE,PERI PERI SEASONING REGULAR,PKT (250 GM),,\r\nCROCKERY,CHINESE SET,NOS,,\r\nDRY STORE,SUGAR SACHET,PKT (200 PC),,\r\nBAKERY PRODUCTS,TIRAMISU CAKE,NOS,,\r\nPACKAGING,NINIS TABLE MAT-PAPER,PKT (100 PC),,\r\nDRY STORE,Tahini (Al Ameera),KG,,\r\nDRY STORE,Schezwan Pepper,PKT (500 GM),,\r\nDRY STORE,CHEDDAR CHEESE POWDER,PKT (500 GM),,\r\nVEGETABLE,FRESH MUSHROOM,KG,,\r\nBEVERAGES,DAVINCI HAZELNUT SYRUP,BTL (750 ML),,\r\nCROCKERY,MUD POT,NOS,,\r\nBAKERY PRODUCTS,MINI CROISSANT,PKT (5 PC),,\r\nDRY STORE,OYSTER SAUCE(LEE KUM),BTL(510 GM),,\r\nPACKAGING,PLAIN PAPER CUP -200ML,PKT (50 PC),,\r\nDRY STORE,HAKUMAKI SUSHI RICE,PKT (1 KG),,\r\nDAIRY,BURRATA CHEESE,KG,,\r\nCROCKERY,MEASURE ,NOS,,\r\nCROCKERY,NIRO BABY GLASS,NOS,,\r\nDRY STORE,SOOJI,KG,,\r\nVEGETABLE,ONION,KG,,\r\nCLEANING MATERIALS AND OTHER,HIT,NOS,,\r\nDAIRY,AMUL GOLD MILK,PKT (500 ML),,\r\nVEGETABLE,MANGO IN KG,KG,,\r\nDRY STORE,COFFEE BEANS,PKT (500 GM),,\r\nVEGETABLE,POTATO,KG,,\r\nDRY STORE,WHOLE JAWANTRI,KG,,\r\nCLEANING MATERIALS AND OTHER,HAND SANITIZER,CAN (5 LT),,\r\nDRY STORE,Castor SUGER,KG,,\r\nBAKERY PRODUCTS,WHOLE WHEAT PIZZA BASE 10 INCH- EXTRA THIN CRUST,PKT (5 PC),,\r\nDAIRY,AMUL BUTTER CUBE,PKT (1 KG),,\r\nCROCKERY,SS HANDI,NOS,,\r\nDRY STORE,KESAR,PC (1 GM),,\r\nDRY STORE,LIGHT SOYA(LEE KUM),BTL (500 ML),,\r\nDRY STORE,TURMERIC POWDER,PKT (2 KG),,\r\nMISCELLANEOUS,CONTAINER FOR NACHOS CHIPS,NOS,,\r\nPACKAGING,CONTAINER 150 ML,PKT (50 PC),,\r\nCLEANING MATERIALS AND OTHER,DRY MOP,NOS,,\r\nDRY STORE,LASAGNE PASTA,PKT (500 GM),,\r\nVEGETABLE,CARROT,KG,,\r\nDRY STORE,TIL OIL,BTL (1 LT),,\r\nPACKAGING,SILVER CONTAINER -750ML,PKT (100 PC),,\r\nFUEL,GAS CYLINDER -19KG,NOS,,\r\nDRY STORE,SPRING HOME ROLL PASTRY 190MM,PKT (50 PC),,\r\nDRY STORE,DARK COMPOUND,PKT (500 GM),,\r\nDRY STORE,DHANIYA POWDER (5 KG),PKT (5 KG),,\r\nVEGETABLE,BANANA IN KG,KG,,\r\nDRY STORE,BLACK TIL,KG,,\r\nDRY STORE,MAGIC CUBE MIX,PKT (60 CUBE X 4GM),,\r\nPACKAGING,NIRO GREASE PROOF POUCH,PKT (200 PC),,\r\nCROCKERY,TRAY  (ROUND),NOS,,\r\nCROCKERY,NIRO WATER GLASS ,NOS,,\r\nCROCKERY,PILSNER GLASS,NOS,,\r\nVEGETABLE,GREEN CHILLIS SMALL,KG,,\r\nCROCKERY,400 Ml GLASS,NOS,,\r\nDAIRY,STRAWBERRY ICE CREAM,PKT (5 LT),,\r\nDRY STORE,DARK SOY SAUCE,BTL (750 ML),,\r\nDRY STORE,TAJ PATTA- BAY LEAF,PKT (500 GM),,\r\nPACKAGING,WAX CRAYONS,PKT (10 PC),,\r\nDRY STORE,RED THAI CURRY PASTE,PKT (1 KG),,\r\nDRY STORE,CHILLI FLAKES SACHET,PKT (300 PC),,\r\nPACKAGING,M FOLD TISSUE,PKT (150 PC),,\r\nBEVERAGES,SWAD MANGO PULP,PKT (850 GM),,\r\nTEMPORARY,DISCONTINUE SWEET PEAS MICROGREENS,KG,,\r\nCLEANING MATERIALS AND OTHER,GUM PAD,NOS,,\r\nDRY STORE,GC BABY CORN TIN,TIN (450 GM),,\r\nDRY STORE,NUTELLA,JAR (750 GM),,\r\nDAIRY,PROCESSED CHEESE BLOCK,PKT (1 KG),,\r\nDRY STORE,YELLOW MUSTARD SEEDS,KG,,\r\nCROCKERY,CHAMPANGE COUPE ,NOS,,\r\nDRY STORE,BREAKFAST SUGAR,PKT (500 GM),,\r\nVEGETABLE,APPLE,KG,,\r\nCLEANING MATERIALS AND OTHER,WOODEN HARD BROOM,NOS,,\r\nDRY STORE,MIX PICKLE POUCH,PKT (100 PC),,\r\nDAIRY,VANILLA ICE CREAM,PKT (5 LT),,\r\nBAKERY PRODUCTS,WHOLE WHEAT PIZZA BASE 7 INCH- THIN CRUST,PKT (5 PC),,\r\nDRY STORE,PUMPKIN SEEDS,KG,,\r\nBEVERAGES,DAVINCI VANILLA SYRUP,BTL (750 ML),,\r\nCLEANING MATERIALS AND OTHER,TOILET BRUSH,NOS,,\r\nVEGETABLE,SPRING ONION,KG,,\r\nDAIRY,MILK-TEA SPECIAL,PKT (1 LT),,\r\nFROZEN,NINIS CHEESYLICIOUS MOMOS (REGULAR),PKT (50 PC),,\r\nVEGETABLE,SIMSON LETTUCE,KG,,\r\nDAIRY,PARMESANE CHEESE,PKT (1 KG),,\r\nBAKERY PRODUCTS,CHOCOLATE MUD CAKE -PASTRY,NOS,,\r\nVEGETABLE,GREEN PEAS,KG,,\r\nPACKAGING,KITCHEN ROLL BIG,PC,,\r\nBAKERY PRODUCTS,MILK BREAD,NOS,,\r\nCROCKERY,RICE BARTAN(ENTREE DISH OVAL),NOS,,\r\nVEGETABLE,BANANA LEAF IN (KG),KG,,\r\nCROCKERY,COUPE GOLDEN RIM ,NOS,,\r\nDRY STORE,SUNDRIED TOMATO WITH OIL (200 GM),PKT (200 GM),,\r\nCROCKERY,SAUCER PLATE ,NOS,,\r\nDRY STORE,SUNFLOWER OIL (14.4 LT),TIN(14.4 LT),,\r\nBAKERY PRODUCTS,BELGIUM CHOCOLATE GANACHE,PKT (180 GM),,\r\nPACKAGING,NINIS CONTAINER 1000 ML,PKT (50 PC),,\r\nDRY STORE,OREGANO,PKT (1 KG),,\r\nDRY STORE,WASABI POWDER,PKT (1 KG),,\r\nCROCKERY,BOSTEN SHAKER ,NOS,,\r\nDRY STORE,NINIS MUKHWAAS,PKT (500 PC),,\r\nDRY STORE,wasabi paste,PKT(43 GM),,\r\nDRY STORE,TEA (1KG),KG,,\r\nCROCKERY,NIRO BABY MAT,NOS,,\r\nVEGETABLE,MULI( RADISH),KG,,\r\nVEGETABLE,FRESH BABY CORN,KG,,\r\nBAKERY PRODUCTS,BLUEBERRY CHEESE -CUTTING,NOS,,\r\nDRY STORE,ATTA,BAG(30 KG),,\r\nDAIRY,SUPER COFFEE ICE CREAM,PKT (5 LT),,\r\nDRY STORE,NOODLES,PKT (1 KG),,\r\nDAIRY,CHEESE SLICE,PKT (50 PC),,\r\nBEVERAGES,BLACK CURRANT,PKT (1 LT),,\r\nVEGETABLE,LEEKS,KG,,\r\nDAIRY,PIZZA CHEESE BLEND,PKT (1 KG),,\r\nDRY STORE,BLACK OLIVE SLICE,TIN (3 KG),,\r\nPACKAGING,STRAW PIPE (NON PRINTED) 8MM,PKT (100 PC),,\r\nCROCKERY,MIXING GLASS,NOS,,\r\nPACKAGING,NIRO PAPER BOX,PKT (100 PC),,\r\nDRY STORE,BESAN,PKT (1 KG),,\r\nDRY STORE,RED PAPRIKA SLICED,TIN (3.1 KG),,\r\nBAKERY PRODUCTS,CHOCOLATE GANACHE,KG,,\r\nCROCKERY,NIRO QUARTER PLATE 8 INCH,NOS,,\r\nDRY STORE,SAKE,BTL (1.8 LT),,\r\nDRY STORE,DHANIYA POWDER (2 KG),PKT (2 KG),,\r\nDRY STORE,HONEY,PKT (1 KG),,\r\nPACKAGING,POS ROLL,NOS,,\r\nPACKAGING,CARRY BAG 8X11X6 (MEDIUM),PKT (50 PC),,\r\nDRY STORE,SPAGHETTI PASTA,PKT (500 GM),,\r\nMISCELLANEOUS,CATCH UP/ SQUEEZE BOTTLE 360ML,NOS,,\r\nVEGETABLE,FRESH THYME,KG,,\r\nDAIRY,WHIPPED TOPPING CREAM- FLAVOURED CREAM,PKT (1 KG),,\r\nFROZEN,FROZEN MANGO,KG,,\r\nPACKAGING,DISPOSABLE MASK WITH NOSE PIN,PKT (100 PC),,\r\nCLEANING MATERIALS AND OTHER,WIPER,NOS,,\r\nDRY STORE,OLIVE OIL,TIN (5 LT),,\r\nVEGETABLE,CUCUMBER,KG,,\r\nDRY STORE,FRAPPEASE VANILLA POWDER,PKT (1.5 KG),,\r\nDRY STORE,RICE FLACKS,KG,,\r\nCLEANING MATERIALS AND OTHER,GUMSHOES- SIZE-6,NOS,,\r\nDRY STORE,SALT,PKT (2 KG),,\r\nVEGETABLE,BASIL,KG,,\r\nDRY STORE,TANDOORI BUTTON MUSHROOM,TIN (800 GM),,\r\nVEGETABLE,CORIANDER,KG,,\r\nCROCKERY,QUARTER PLATE,NOS,,\r\nCROCKERY,COFFE CUP,NOS,,\r\nPACKAGING,WOODEN SPOON,PKT (100 PC),,\r\nBEVERAGES,GLACIER WATER 250 ML,BOX (24 PC),,\r\nDRY STORE,TEA PREMIUM- AASAM,PKT (200 PC),,\r\nTEMPORARY,STRAWBERRY,KG,,\r\nBAKERY PRODUCTS,WHOLE WHEAT BURGER BUN,PKT (2 PC),,\r\nVEGETABLE,BABY POTATO,KG,,\r\nDAIRY,MAWA DANEDAR,KG,,\r\nBAKERY PRODUCTS,VANILLA PINEAPPLE CAKE 500gm,NOS,,\r\nVEGETABLE,GINGER,KG,,\r\nBAKERY PRODUCTS,MANGO CHEESECAKE JAR,NOS,,\r\nBAKERY PRODUCTS,BROWNIE,PKT (300 GM),,\r\nPACKAGING,NINIS 300ML ROUND 43MM LUG BOTTLE,BOX(48 PC),,\r\nDRY STORE,COCONUT POWDER,PKT (1 KG),,\r\nVEGETABLE,FRESH ROSEMARY,KG,,\r\nDRY STORE,RED RAJMA,KG,,\r\nBAKERY PRODUCTS,BISCOFF CHEESECAKE JAR,NOS,,\r\nBEVERAGES,KOKUM SYRUP,BTL (750 ML),,\r\nDAIRY,WHITE COOKING BUTTER,PKT (500 GM),,\r\nBEVERAGES,ORANGE JUICE,NOS (1 LT),,\r\nDAIRY,FETTA CHEESE,PKT (250 GM),,\r\n"}, {"name": "Template.csv (kitchen / semi-processed list)", "count": 370, "text": "Category Name,Item Name,Unit,Quantity,Comment\r\nDAIRY,FETTA CHEESE,PKT (250 GM),,\r\nDRY STORE,CHAT MASALA,PKT (500 GM),,\r\nPACKAGING,MASKING TAPE,PKT (6 PC),,\r\nDAIRY,AMUL BUTTER,PKT (500 GM),,\r\nDRY STORE,JASMINE RICE,KG,,\r\nCLEANING MATERIALS AND OTHER,MAGIC CLEANING PAD- SPONGE WIPES,PKT (3 PC),,\r\nCLEANING MATERIALS AND OTHER,ACID,CAN (1 LT),,\r\nDAIRY,MANGO ICE CREAM,PKT (5 LT),,\r\nDRY STORE,WHOLE BLACK URAD DAL,KG,,\r\nSEMI PROCESSED,MARBLE GULAB JAMBOO PC (SP),PC,,\r\nDAIRY,RICH CHOCOLATE ICE CREAM,PKT (5 LT),,\r\nCLEANING MATERIALS AND OTHER,FINEX POWER SCRUB,NOS,,\r\nDRY STORE,POTATO STARCH.,KG,,\r\nDRY STORE,SALT SACHET,NOS,,\r\nDRY STORE,COCONUT MILK POWDER,PKT (1 KG),,\r\nDRY STORE,GUD-JAGGERY,KG,,\r\nDRY STORE,SUGAR,KG,,\r\nVEGETABLE,FROZEN SWEET CORN,PKT (1 KG),,\r\nSEMI PROCESSED,NINIS RED SAUCE,PKT (2 KG),,\r\nSEMI PROCESSED,NINIS TOMATO SOUP,PKT (2 KG),,\r\nMISCELLANEOUS,CASH ITEM,NOS,,\r\nDRY STORE,RAI MUSTARD SEEDS,KG,,\r\nCLEANING MATERIALS AND OTHER,SPRAY GUN BOTTLE,Piece,,\r\nDRY STORE,CLOVE,KG,,\r\nDAIRY,PANEER,KG,,\r\nDRY STORE,TAHINI -RESTAURANT,PKT (500 GM),,\r\nBAKERY PRODUCTS,LOTUS BISCOFF BISCUITS-250GM,PKT (32 PC),,\r\nDRY STORE,BAMBOO SHOOT (425 GM),TIN (425 GM),,\r\nPACKAGING,BRANDED BROWN PAPER BAG,NOS,,\r\nCLEANING MATERIALS AND OTHER,NEPTHON BALL,PKT (7 PC),,\r\nPACKAGING,BURGER STICK,PKT (100 PC),,\r\nCLEANING MATERIALS AND OTHER,DUSTPAN WITH BRUSH SET,NOS,,\r\nPACKAGING,NINIS BUTTER PAPER PAPER 12*12,PKT (100 PC),,\r\nFUEL,GAS CYLINDER -21KG,NOS,,\r\nDRY STORE,MACRONI PASTA,PKT (1 KG),,\r\nDRY STORE,SUSHI NORI SHEET (50 PC),PKT (50 PC),,\r\nDRY STORE,PAPAD,KG (77 PC),,\r\nPACKAGING,NINIS 190ML HOT CHOCOLATE JAR,NOS,,\r\nDUMMY RM,DUMMY RM,NOS,,\r\nDRY STORE,RED CHILLI POWDER (5 KG),PKT (5 KG),,\r\nDRY STORE,TRUFFLE OIL,BTL (250 ML),,\r\nSEMI PROCESSED,NINIS BARBEQUE SAUCE,PKT (1 KG),,\r\nDRY STORE,STAFF RICE,BAG(30 KG),,\r\nTEMPORARY,DAVINCI SYRUP PUMP,NOS,,\r\nPACKAGING,CONTAINER 100ML,NOS,,\r\nDRY STORE,WHITE TIL- SEAME SEEDS,KG,,\r\nDRY STORE,ALMOND,KG,,\r\nCLEANING MATERIALS AND OTHER,SOFT BROOM,PC,,\r\nDRY STORE,WHITE URAD DAL.,KG,,\r\nCLEANING MATERIALS AND OTHER,COLIN,CAN (5 LT),,\r\nDRY STORE,SCOTTI ARBORIO RICE,PKT (1 KG),,\r\nCLEANING MATERIALS AND OTHER,BOTTLE BRUSH,NOS,,\r\nDRY STORE,BREAD CRUMBS,PKT (1 KG),,\r\nDRY STORE,WATERCHESTNUT,TIN (567 GM),,\r\nPACKAGING,NINIS STRAW PIPE (PRINTED) 6MM,NOS,,\r\nDRY STORE,RUM BARREL COLD BREW COFFEE BLEND,KG,,\r\nPACKAGING,BBN CARRY BAG SMALL,NOS,,\r\nDRY STORE,SOYA WADI,PKT (1 KG),,\r\nDRY STORE,WHITE RAJMA,KG,,\r\nSEMI PROCESSED,NINIS HARISSA SAUCE,PKT (500 GM),,\r\nBEVERAGES,MONIN CRANBERRY SYRUP (700 ML),BTL (700 ML),,\r\nDRY STORE,KASHMIRI CHILLI POWDER,PKT (1 KG),,\r\nSEMI PROCESSED,NINIS MANGO CHILLI CHATNI,PKT (500 GM),,\r\nSEMI PROCESSED,NINIS PIZZA SAUCE,PKT (1 KG),,\r\nDRY STORE,STAR ANISE,KG,,\r\nPACKAGING,CHOPS STICK,PKT (100 PC),,\r\nSWEET,LACHHA RABDI,KG,,\r\nDRY STORE,MUSHROOMS SLICE,TIN (800 GM),,\r\nBEVERAGES,CHOCOLATE TOPPING,BTL (1.3 LT),,\r\nBEVERAGES,COCONUT WATER,BTL (1 LT),,\r\nDRY STORE,WHOLE MOONG,KG,,\r\nBEVERAGES,JAMUN FROZEN,KG,,\r\nPACKAGING,NIRO TRAY LINER,PKT (500 PC),,\r\nDRY STORE,JALAPENO SLICE,TIN (2.9 KG),,\r\nDRY STORE,MONIN PEACH SYRUP,BTL (1 LT),,\r\nDRY STORE,BADI ELAICHI,PKT (100 GM),,\r\nPACKAGING,CLING FILM WRAP,NOS,,\r\nDRY STORE,CREATIVE 3P BATTER,KG,,\r\nDRY STORE,GREEN THAI CURRY PASTE,PKT (1 KG),,\r\nCLEANING MATERIALS AND OTHER,PHYNAIL,CAN (5 LT),,\r\nBEVERAGES,DAVINCI CARAMEL SYRUP,NOS (750 ML),,\r\nPACKAGING,NINIS TABLE MAT-PLASTIC,NOS,,\r\nDRY STORE,TOMATO KETCHUP,PKT (2 KG),,\r\nBEVERAGES,DAVINCI MINT SYRUP,BTL (750 ML),,\r\nDRY STORE,PEELED TOMATO,PKT (2.5 KG),,\r\nCLEANING MATERIALS AND OTHER,GARBAGE BAG BIG,PKT (10KG),,\r\nDRY STORE,BLACK SALT,PKT (1 KG),,\r\nSEMI PROCESSED,NINIS BURGER KABAB PATTY,PKT (30 PC),,\r\nDRY STORE,GARAM MASALA,PKT (500 GM),,\r\nDRY STORE,MIX PICKLE,JAR (5 KG),,\r\nBAKERY PRODUCTS,LOTUS BISCOFF SPREAD,JAR (400 GM),,\r\nDRY STORE,GREEN CHILLI SAUCE,BTL (680 ML),,\r\nDAIRY,BOCCONCCINI CHEESE IN GM (200 GM),PKT (250 GM),,\r\nDAIRY,CURD,KG,,\r\nDRY STORE,BALSAMIC VINEGER,BTL (500 ML),,\r\nDRY STORE,MUSTARD OIL,BTL (1 LT),,\r\nSEMI PROCESSED,NINIS SHAWARMA MASALA,PKT (500 GM),,\r\nDRY STORE,OREGANO MIX HERBS,PKT (1 KG),,\r\nDRY STORE,CORN FLOUR,PKT (1 KG),,\r\nDRY STORE,KASURI METHI,PKT (500 GM),,\r\nPACKAGING,DIP BOWL NIRO-50ML,PKT (50 PC),,\r\nDRY STORE,BAKING POWDER,PKT (500 GM),,\r\nDAIRY,KESAR PISTA ICE CREAM,PKT (5 LT),,\r\nDRY STORE,BAMBOO SHOOT (850 GM),TIN (850 GM),,\r\nDRY STORE,NESCAFE COFFEE POWDER,PKT (500 GM),,\r\nSEMI PROCESSED,NINIS SARSO VEGETABLE,PKT (500 GM),,\r\nPACKAGING,NINIS POP UP TISSUE,PKT (150 PC),,\r\nCLEANING MATERIALS AND OTHER,GARBAGE BAG SMALL IN PC,PKT (30 PC),,\r\nPACKAGING,NINIS CONTAINER 500 ML,PKT (50 PC),,\r\nDRY STORE,BAKED BEANS,TIN (450 GM),,\r\nBEVERAGES,ICE,PKT (1 KG),,\r\nBEVERAGES,LOVELY LEMONADE MASALA,PKT (500 GM),,\r\nBEVERAGES,BLUEBERRY CRUSH,NOS (750 ML),,\r\nDRY STORE,QUINIA SEEDS,PKT (500 GM),,\r\nBEVERAGES,SODA,BOX (24 BTL X 750 ML),,\r\nCLEANING MATERIALS AND OTHER,KITCHEN CAP,PKT (100 PC),,\r\nDRY STORE,GC SWEET CORN- CREAM STYLE,TIN (450 GM),,\r\nCLEANING MATERIALS AND OTHER,AIRFRESHNER BOTTLE,NOS,,\r\nPACKAGING,NINIS CONTAINER 250 ML,PKT (50 PC),,\r\nDRY STORE,CHIA SEED,KG,,\r\nPACKAGING,WOODEN KNIFE,PKT (100 PC),,\r\nCLEANING MATERIALS AND OTHER,CHEX DUSTER,NOS,,\r\nPACKAGING,SILVER FOIL,NOS,,\r\nDRY STORE,COCOA GOURMA COFFEE POWDER,PKT (1 KG),,\r\nDRY STORE,WHITENER/ MILK POWDER,PKT (1 KG),,\r\nDRY STORE,MAUSAM VINAGER,BTL (650 ML),,\r\nDRY STORE,RED CHILLI POWEDER (2 KG),PKT (2 KG),,\r\nBEVERAGES,DAVINCI KALAKHATTA SYRUP,BTL (750 ML),,\r\nCLEANING MATERIALS AND OTHER,TABLE CLEANING SPONGE,NOS,,\r\nSEMI PROCESSED,NINIS KADAI MASALA,PKT (500 GM),,\r\nDRY STORE,TORTILLA WRAP,PKT (10 PC),,\r\nCLEANING MATERIALS AND OTHER,YAMUNA TOILET CLEANER (HARPIC),CAN (5 LT),,\r\nPACKAGING,NIRO BURGER/ FRIES BOX,PKT (25 PC),,\r\nDRY STORE,PENNE PASTA,PKT (500 GM),,\r\nSEMI PROCESSED,NINIS SALSA SAUCE,PKT (500 GM),,\r\nDRY STORE,NINIS SUGAR SACHET BROWN,NOS,,\r\nDRY STORE,DRY YEAST,PKT (500 GM),,\r\nBEVERAGES,NINIS MINERAL WATER,BOX (12 PC),,\r\nDRY STORE,MASALA LEMONADE SEASONING,PKT (500 GM),,\r\nPACKAGING,CARRY BAG 9X9X4 (SMALL),PKT (50 PC),,\r\nPACKAGING,NINIS CHAAS BOTTLE -200ML,PKT (100 PC),,\r\nDRY STORE,Agar agar powder,GRAM,,\r\nDRY STORE,TAHINI (450 GM),PKT (450 GM),,\r\nSEMI PROCESSED,NINIS WHITE SAUCE,PKT (2 KG),,\r\nDRY STORE,KEWDA WATER,BTL (250 ML),,\r\nSEMI PROCESSED,NINIS CHOP MASALA,PKT (2 KG),,\r\nBEVERAGES,MONIN GRENDAINE SYRUP,BTL (1 LT),,\r\nDAIRY,CREAM CHEESE,PKT (1 KG),,\r\nDRY STORE,KAJU TWO PIECE,PKT (1 KG),,\r\nDRY STORE,TOMATO PASTE,PKT (900 GM),,\r\nCLEANING MATERIALS AND OTHER,SUPADI,NOS,,\r\nCLEANING MATERIALS AND OTHER,HAND WASH,BTL (1 LT),,\r\nDRY STORE,PARI TOOR DAL,BAG(30 KG),,\r\nDRY STORE,GROUNDNUT ROASTED PEANUTS,KG,,\r\nBEVERAGES,MONIN CRANBERRY SYRUP,BTL (1 LT),,\r\nCLEANING MATERIALS AND OTHER,NIRMA,PKT (500 GM),,\r\nPACKAGING,PAPER ROUND PLATE -7INCH,NOS,,\r\nDRY STORE,TABSCO SAUCE,BTL (60 ML),,\r\nSEMI PROCESSED,NINIS DAL BUKHARA,PKT (500 GM),,\r\nDRY STORE,DRY KOKAM,KG,,\r\nSEMI PROCESSED,NINIS SPINACH ROLL,PKT (12 PC),,\r\nFROZEN,NINIS VEG MOMOS (JAIN),PKT (50 PC),,\r\nPACKAGING,NINIS 190ML HOT CHOCOLATE JAR LID,NOS,,\r\nSWEET,MARBLE GULAB JAMBOO PC,NOS,,\r\nSEMI PROCESSED,NINIS BEETROOT CUTLET,PKT (36 PC),,\r\nBEVERAGES,MONIN MINT SYRUP,BTL (1 LT),,\r\nDRY STORE,BLACK PEPPER SACHET,PC,,\r\nMISCELLANEOUS,TABLE STAND,NOS,,\r\nTEMPORARY,MUKHWAS (RIM ZIM),KG,,\r\nDRY STORE,KITCHEN KING MASALA,PKT (500 GM),,\r\nFROZEN,FRENCH FRIES MASALA,PKT (1.5 KG),,\r\nDRY STORE,DESI CHANA,KG,,\r\nDRY STORE,ELAICHI GREEN CARDAMON,PKT (500 GM),,\r\nPACKAGING,NINIS CONTAINER 750 ML,PKT (50 PC),,\r\nCLEANING MATERIALS AND OTHER,HAND GLOVES,PKT (100 PC),,\r\nBEVERAGES,DAVINCI PEACH SYRUP,BTL (750 ML),,\r\nVEGETABLE,GARLIC,KG,,\r\nDRY STORE,CREATIVE BREADING CRUMB,KG,,\r\nBEVERAGES,MONIN HAZELNUT SYRUP,BTL (1 LT),,\r\nCLEANING MATERIALS AND OTHER,LIQUID SOAP,TIN (5 LT),,\r\nTEMPORARY,SWA ELDER FLOWER SYRUP (500 ML),BTL (500 ML),,\r\nBEVERAGES,MONIN CUCUMBER SYRUP,BTL (1 LT),,\r\nDRY STORE,PREMIUM DARK SOY SAUCE,BTL (500 ML),,\r\nDRY STORE,CHILLI FLAKES,KG,,\r\nSEMI PROCESSED,NINIS WHITE INDIAN SAUCE,PKT (1 KG),,\r\nBEVERAGES,DAVINCI GRENADINE SYRUP,BTL (750 ML),,\r\nDRY STORE,AROMAT SEASONING POWDER,PKT (500 GM),,\r\nPACKAGING,NINIS 300ML ROUND 43MM LUG BOTTLE LID,NOS,,\r\nPACKAGING,750 ML CONTAINER -SQUARE,NOS,,\r\nBEVERAGES,REDBULL,NOS,,\r\nDRY STORE,WHOLE JEERA,KG,,\r\nDRY STORE,PERI PERI SEASONING JAIN,PKT (1 KG),,\r\nBEVERAGES,MONIN BLOOD ORANGE SYRUP,BTL (1 LT),,\r\nDRY STORE,DEGGI MIRCHI POWDER,PKT (500 GM),,\r\nDRY STORE,OREO BISCUIT,PKT (13 PC),,\r\nBEVERAGES,STRAWBERRY CRUSH,BTL (1 LT),,\r\nDRY STORE,NUTMAG (JAYFAL),PKT (1 KG),,\r\nDRY STORE,TABLE RICE 999,BAG(30 KG),,\r\nPACKAGING,WOODEN FORKS,PKT (100 PC),,\r\nCLEANING MATERIALS AND OTHER,PLASTIC BRUSH,PKT (12 PC),,\r\nDRY STORE,BAMBOO SHOOT 552GM,TIN (552 GM),,\r\nBEVERAGES,MONIN WATERMELON SYRUP,BTL (1 LT),,\r\nPACKAGING,KITCHEN ROLL REGUALR,PC,,\r\nDRY STORE,VARIYALI,KG,,\r\nPACKAGING,TOOTHPICK,PKT (100 PC),,\r\nDRY STORE,WHOLE BLACK PEPPER,KG,,\r\nCLEANING MATERIALS AND OTHER,DANDO,Piece,,\r\nDRY STORE,SUSHI GINGER PICKLE,PKT (1.5 KG),,\r\nSEMI PROCESSED,NINIS BROWN GRAVY,PKT (2 KG),,\r\nDRY STORE,KABULI CHANA,KG,,\r\nDRY STORE,SOY SAUCE KIKOMON,BTL (1 LT),,\r\nFROZEN,FRENCH FRIES 9MM,PKT (2.5 KG),,\r\nDRY STORE,TAJ LAKDA- CINNMON STICK,KG,,\r\nDRY STORE,RED CHILLI SAUCE,BTL (680 ML),,\r\nPACKAGING,BBN CARRY BAG BIG,NOS,,\r\nDRY STORE,WHOLE RED CHILLI (TADKA),KG,,\r\nDRY STORE,TOGARASHI POWDER,PKT (300 GM),,\r\nDRY STORE,SUNDRIED TOMATO WITH OIL (315 GM),JAR (315 GM),,\r\nPACKAGING,NINIS WET TISSUE,NOS,,\r\nPACKAGING,NINIS-NIRO-BBN BUTTER PAPER,PKT (1000 PC),,\r\nDAIRY,GHEE,PKT (1 KG),,\r\nSEMI PROCESSED,NINIS CUTLET MASALA,PKT (100 GM),,\r\nDRY STORE,U.S. MUSTURD SAUCE,BTL (227 ML),,\r\nPACKAGING,STIR,PKT (500 PC),,\r\nCLEANING MATERIALS AND OTHER,WET MOP,Piece,,\r\nBEVERAGES,DAVINCI CRANBERRY SYRUP,BTL (750 ML),,\r\nCLEANING MATERIALS AND OTHER,URINAL SCREEN,NOS,,\r\nPACKAGING,NINIS STRAW PIPE (NON PRINTED)10MM,NOS,,\r\nDRY STORE,CHANA DAL,KG,,\r\nCLEANING MATERIALS AND OTHER,CASUTIC -R,KG,,\r\nDRY STORE,WHOLE WHITE PEPPER,KG,,\r\nPACKAGING,NINIS PIZZA BOX 10 INCH,PKT (50 PC),,\r\nPACKAGING,BENTO BOX,NOS,,\r\nCLEANING MATERIALS AND OTHER,WET MOP REFILL,NOS,,\r\nDRY STORE,SUSHI VINEGER,BTL (1.8 LT),,\r\nDRY STORE,SRIRACHA DRESSING,PKT (1 KG),,\r\nDRY STORE,WALNUT,KG,,\r\nDRY STORE,MAIDA,BAG(30 KG),,\r\nDRY STORE,OREGANO SACHET,PKT (300 PC),,\r\nPACKAGING,DIP BOWL LID NIRO -50 ML,PKT (50 PC),,\r\nCLEANING MATERIALS AND OTHER,FLOOR CLEANER,CAN (5 LT),,\r\nDAIRY,RICH COOKING CREAM,PKT (1 LT),,\r\nSEMI PROCESSED,NINIS JAWATRI MASALA,PKT (100 GM),,\r\nDRY STORE,ANJEER,PKT (250 GM),,\r\nDAIRY,FRESH CREAM,PKT (1 LT),,\r\nBEVERAGES,MONIN GREEN MINT SYRUP,BTL (1 LT),,\r\nPACKAGING,CARRY BAG 13X10X10 (BIG),PKT (50 PC),,\r\nDRY STORE,ROSEMARY- DRY,PKT (1 KG),,\r\nDRY STORE,MASALA BOONDI,KG,,\r\nSEMI PROCESSED,NINIS RED GRAVY,PKT (2 KG),,\r\nCLEANING MATERIALS AND OTHER,CLEANING TABLET- COFFEE MACHINE CLEANING,NOS,,\r\nDRY STORE,GC PINEAPPLE TIN- TIDBITS,TIN (850 GM),,\r\nDRY STORE,MUSKMELON SEEDS,PKT (1 KG),,\r\nDRY STORE,JAIN TOMATO KETCHUP SACHET,PKT (100 PC),,\r\nDRY STORE,PICKLE SACHET,NOS,,\r\nDRY STORE,MAYONNAISE,PKT (1 KG),,\r\nCLEANING MATERIALS AND OTHER,DUSTBIN,NOS,,\r\nDAIRY,NACHOS CHEESE SPREAD (2 KG),PKT (2 KG),,\r\nPACKAGING,NINIS TABLE MAT-PAPER,NOS,,\r\nDRY STORE,SUGAR SACHET,PKT (200 PC),,\r\nDRY STORE,MIX DAL,KG,,\r\nDRY STORE,PERI PERI SEASONING REGULAR,PKT (250 GM),,\r\nDRY STORE,Tahini (Al Ameera),KG,,\r\nDRY STORE,OYSTER SAUCE(LEE KUM),BTL(510 GM),,\r\nDRY STORE,CHEDDAR CHEESE POWDER,PKT (500 GM),,\r\nBEVERAGES,DAVINCI HAZELNUT SYRUP,BTL (750 ML),,\r\nDRY STORE,HAKUMAKI SUSHI RICE,PKT (1 KG),,\r\nPACKAGING,PLAIN PAPER CUP -200ML,PKT (50 PC),,\r\nDAIRY,AMUL GOLD MILK,PKT (500 ML),,\r\nCLEANING MATERIALS AND OTHER,HIT,NOS,,\r\nDRY STORE,SOOJI,KG,,\r\nDRY STORE,COFFEE BEANS,PKT (500 GM),,\r\nDRY STORE,Castor SUGER,KG,,\r\nDRY STORE,WHOLE JAWANTRI,KG,,\r\nCLEANING MATERIALS AND OTHER,HAND SANITIZER,CAN (5 LT),,\r\nDRY STORE,TURMERIC POWDER,PKT (2 KG),,\r\nDRY STORE,LIGHT SOYA(LEE KUM),BTL (500 ML),,\r\nMISCELLANEOUS,CONTAINER FOR NACHOS CHIPS,NOS,,\r\nDRY STORE,KESAR,PC (1 GM),,\r\nDAIRY,AMUL BUTTER CUBE,PKT (1 KG),,\r\nDRY STORE,TIL OIL,BTL (1 LT),,\r\nDRY STORE,LASAGNE PASTA,PKT (500 GM),,\r\nPACKAGING,SILVER CONTAINER -750ML,PKT (100 PC),,\r\nCLEANING MATERIALS AND OTHER,DRY MOP,NOS,,\r\nPACKAGING,CONTAINER 150 ML,NOS,,\r\nDRY STORE,DHANIYA POWDER (5 KG),PKT (5 KG),,\r\nSEMI PROCESSED,NINIS CHILLI PASTE,PKT (500 GM),,\r\nSEMI PROCESSED,NINIS JAIN RED SAUCE,PKT (2 KG),,\r\nDRY STORE,BLACK TIL,KG,,\r\nDRY STORE,SPRING HOME ROLL PASTRY 190MM,PKT (50 PC),,\r\nFUEL,GAS CYLINDER -19KG,NOS,,\r\nDRY STORE,DARK COMPOUND,PKT (500 GM),,\r\nDRY STORE,MAGIC CUBE MIX,PKT (60 CUBE X 4GM),,\r\nPACKAGING,NIRO GREASE PROOF POUCH,PKT (200 PC),,\r\nSEMI PROCESSED,NINIS HUMMUS,PKT (500 GM),,\r\nDRY STORE,DARK SOY SAUCE,BTL (750 ML),,\r\nDAIRY,STRAWBERRY ICE CREAM,PKT (5 LT),,\r\nPACKAGING,M FOLD TISSUE,PKT (150 PC),,\r\nDRY STORE,CHILLI FLAKES SACHET,PKT (300 PC),,\r\nDRY STORE,TAJ PATTA- BAY LEAF,PKT (500 GM),,\r\nDRY STORE,RED THAI CURRY PASTE,PKT (1 KG),,\r\nPACKAGING,WAX CRAYONS,PKT (10 PC),,\r\nBEVERAGES,SWAD MANGO PULP,PKT (850 GM),,\r\nDAIRY,PROCESSED CHEESE BLOCK,PKT (1 KG),,\r\nDRY STORE,NUTELLA,JAR (750 GM),,\r\nCLEANING MATERIALS AND OTHER,GUM PAD,NOS,,\r\nCLEANING MATERIALS AND OTHER,WOODEN HARD BROOM,NOS,,\r\nDRY STORE,GC BABY CORN TIN,TIN (450 GM),,\r\nDRY STORE,BREAKFAST SUGAR,PKT (500 GM),,\r\nDAIRY,VANILLA ICE CREAM,PKT (5 LT),,\r\nDRY STORE,MIX PICKLE POUCH,PKT (100 PC),,\r\nBEVERAGES,DAVINCI VANILLA SYRUP,BTL (750 ML),,\r\nDRY STORE,PUMPKIN SEEDS,KG,,\r\nCLEANING MATERIALS AND OTHER,TOILET BRUSH,NOS,,\r\nFROZEN,NINIS CHEESYLICIOUS MOMOS (REGULAR),PKT (50 PC),,\r\nDAIRY,MILK-TEA SPECIAL,PKT (1 LT),,\r\nSEMI PROCESSED,MIX DRY FRUIT,PKT (500 GM),,\r\nVEGETABLE,GREEN PEAS,KG,,\r\nDAIRY,PARMESANE CHEESE,PKT (1 KG),,\r\nPACKAGING,KITCHEN ROLL BIG,PC,,\r\nDRY STORE,SUNDRIED TOMATO WITH OIL (200 GM),PKT (200 GM),,\r\nDRY STORE,SUNFLOWER OIL (14.4 LT),TIN(14.4 LT),,\r\nDRY STORE,WASABI POWDER,PKT (1 KG),,\r\nDRY STORE,OREGANO,PKT (1 KG),,\r\nPACKAGING,NINIS CONTAINER 1000 ML,PKT (50 PC),,\r\nDRY STORE,TEA (1KG),KG,,\r\nDRY STORE,NINIS MUKHWAAS,NOS,,\r\nSEMI PROCESSED,NINIS JALAPENO CHEESE BALLS,PKT (100 PC),,\r\nDAIRY,SUPER COFFEE ICE CREAM,PKT (5 LT),,\r\nDRY STORE,ATTA,BAG(30 KG),,\r\nDAIRY,CHEESE SLICE,PKT (50 PC),,\r\nBEVERAGES,BLACK CURRANT,PKT (1 LT),,\r\nDRY STORE,NOODLES,PKT (1 KG),,\r\nDRY STORE,RED PAPRIKA SLICED,TIN (3.1 KG),,\r\nDRY STORE,DHANIYA POWDER (2 KG),PKT (2 KG),,\r\nDRY STORE,BESAN,PKT (1 KG),,\r\nPACKAGING,NIRO PAPER BOX,PKT (100 PC),,\r\nDRY STORE,BLACK OLIVE SLICE,TIN (3 KG),,\r\nDAIRY,PIZZA CHEESE BLEND,PKT (1 KG),,\r\nPACKAGING,POS ROLL,NOS,,\r\nDRY STORE,HONEY,PKT (1 KG),,\r\nPACKAGING,CARRY BAG 8X11X6 (MEDIUM),PKT (50 PC),,\r\nPACKAGING,SILVER POUCH 9*12,KG,,\r\nFROZEN,FROZEN MANGO,KG,,\r\nDRY STORE,SAKE,BTL (1.8 LT),,\r\nPACKAGING,DISPOSABLE MASK WITH NOSE PIN,PKT (100 PC),,\r\nDAIRY,WHIPPED TOPPING CREAM- FLAVOURED CREAM,PKT (1 KG),,\r\nMISCELLANEOUS,CATCH UP/ SQUEEZE BOTTLE 360ML,NOS,,\r\nDRY STORE,SPAGHETTI PASTA,PKT (500 GM),,\r\nDRY STORE,FRAPPEASE VANILLA POWDER,PKT (1.5 KG),,\r\nDRY STORE,OLIVE OIL,TIN (5 LT),,\r\nCLEANING MATERIALS AND OTHER,WIPER,NOS,,\r\nDRY STORE,SALT,PKT (2 KG),,\r\nDRY STORE,RICE FLACKS,KG,,\r\nDRY STORE,TANDOORI BUTTON MUSHROOM,TIN (800 GM),,\r\nDRY STORE,TEA PREMIUM- AASAM,PKT (200 PC),,\r\nBEVERAGES,GLACIER WATER 250 ML,BOX (24 PC),,\r\nPACKAGING,WOODEN SPOON,PKT (100 PC),,\r\nSEMI PROCESSED,NINIS NACHOS CHIPS JAIN,PKT (500 GM),,\r\nDAIRY,MAWA DANEDAR,KG,,\r\nSEMI PROCESSED,NINIS KOLAPURI MASALA,PKT (500 GM),,\r\nDRY STORE,COCONUT POWDER,PKT (1 KG),,\r\nPACKAGING,NINIS 300ML ROUND 43MM LUG BOTTLE,NOS,,\r\nSEMI PROCESSED,NINIS VEG WONTON,PKT (24 PC),,\r\nDRY STORE,RED RAJMA,KG,,\r\nBEVERAGES,KOKUM SYRUP,BTL (750 ML),,\r\nSEMI PROCESSED,NINIS ROGAN OIL,PKT (1 KG),,\r\nPACKAGING,SILVER POUCH 5*7,KG,,\r\nBEVERAGES,ORANGE JUICE,NOS (1 LT),,\r\nDAIRY,WHITE COOKING BUTTER,PKT (500 GM),,"}];
+const RULES = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    function signedIn() { return request.auth != null; }\n    function myDoc()    { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }\n    function active()   { return signedIn()\n                            && exists(/databases/$(database)/documents/users/$(request.auth.uid))\n                            && myDoc().active == true; }\n    function isAdmin()  { return active() && myDoc().role == 'admin'; }\n    function canMenu()  { return active() && (myDoc().role == 'admin' || myDoc().role == 'manager'); }\n\n    // One-time marker so only the very first account can become admin.\n    match /settings/bootstrap {\n      allow read: if true;\n      allow create: if signedIn()\n                    && !exists(/databases/$(database)/documents/settings/bootstrap)\n                    && request.resource.data.uid == request.auth.uid;\n      allow update, delete: if false;\n    }\n\n    match /users/{uid} {\n      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());\n      allow create: if isAdmin()\n                    || (signedIn() && request.auth.uid == uid\n                        && request.resource.data.role == 'admin'\n                        && !exists(/databases/$(database)/documents/settings/bootstrap)\n                        && getAfter(/databases/$(database)/documents/settings/bootstrap).data.uid == request.auth.uid);\n      // Admins manage users, but cannot demote or disable themselves.\n      allow update: if isAdmin()\n                    && (request.auth.uid != uid\n                        || (request.resource.data.role == 'admin' && request.resource.data.active == true));\n      allow delete: if isAdmin() && request.auth.uid != uid;\n    }\n\n    // Menu: every active user can read, only admin/manager can change.\n    match /menu/{id}       { allow read: if active(); allow write: if canMenu(); }\n    match /categories/{id} { allow read: if active(); allow write: if canMenu(); }\n\n    // Order-type allocation (which categories show for Bakery / Base Kitchen): all read, admin writes.\n    match /settings/ordertypes {\n      allow read: if active();\n      allow write: if isAdmin();\n    }\n\n    // Orders: users create PENDING orders and read their own; admin/manager read all,\n    // and may only change the processing status fields.\n    match /orders/{id} {\n      allow create: if active() && request.resource.data.uid == request.auth.uid\n                    && (canMenu() || request.resource.data.status == 'pending');\n      allow read:   if active() && (resource.data.uid == request.auth.uid || canMenu());\n      allow update: if canMenu()\n                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','processedBy','processedAt']);\n      allow delete: if active() && (canMenu() || (resource.data.uid == request.auth.uid && resource.data.status == 'pending'));\n    }\n  }\n}\n";
 
-    <section class="status-bar" id="statusBar" aria-live="polite">
-      <div class="stat">
-        <span class="stat-label">Allocated</span>
-        <span class="stat-value"><span id="totalHours">0</span> / 24 hrs</span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Remaining</span>
-        <span class="stat-value"><span id="remainingHours">24</span> hrs</span>
-      </div>
-    </section>
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+function h53(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+const itemId = name => 'i' + h53(norm(name));
+const catId = name => 'c' + h53(norm(name));
+const orderId = () => 'a' + (9999999999999 - Date.now()).toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const hue = s => parseInt(h53(norm(s)).slice(-4), 36) % 360;
+const fmtQty = q => String(+Number(q).toFixed(3));
+const fmtDT = iso => new Date(iso).toLocaleString([], {dateStyle:'medium', timeStyle:'short'});
+const stamp = (d = new Date()) => { const p = n => String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+const initials = n => { const w = norm(n).replace(/[^A-Z0-9 ]/g,'').split(' ').filter(Boolean); return ((w[0]||'?')[0] + (w[1]||'')[0] || '').slice(0,2) || '?'; };
+const stepFor = unit => norm(unit) === 'KG' ? 0.5 : 1;
+function sha256(msg){const b=new TextEncoder().encode(msg),l=b.length,nb=((l+9+63)>>6)<<6,w=new Uint8Array(nb);w.set(b);w[l]=0x80;const dv=new DataView(w.buffer);dv.setUint32(nb-4,(l*8)>>>0);dv.setUint32(nb-8,Math.floor(l*8/4294967296));const K=[];let H=[];for(let n=2;K.length<64;n++){let p=true;for(let d=2;d*d<=n;d++)if(n%d===0){p=false;break}if(p){if(H.length<8)H.push(Math.floor((Math.sqrt(n)%1)*4294967296));K.push(Math.floor((Math.cbrt(n)%1)*4294967296))}}const W=new Uint32Array(64),R=(x,n)=>(x>>>n)|(x<<(32-n));for(let o=0;o<nb;o+=64){for(let i=0;i<16;i++)W[i]=dv.getUint32(o+i*4);for(let i=16;i<64;i++){const s0=R(W[i-15],7)^R(W[i-15],18)^(W[i-15]>>>3),s1=R(W[i-2],17)^R(W[i-2],19)^(W[i-2]>>>10);W[i]=(W[i-16]+s0+W[i-7]+s1)|0}let[a,b2,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const S1=R(e,6)^R(e,11)^R(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+W[i])|0,S0=R(a,2)^R(a,13)^R(a,22),mj=(a&b2)^(a&c)^(b2&c),t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b2;b2=a;a=(t1+t2)|0}const v=[a,b2,c,d,e,f,g,h];H=H.map((x,i)=>(x+v[i])|0)}return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
 
-    <form class="form-card" id="activityForm">
-      <div class="form-grid">
-        <div class="field activity-field">
-          <label for="activityName">Activity name</label>
-          <input id="activityName" type="text" maxlength="60" placeholder="e.g. Sleep, Work, Gym" autocomplete="off" required>
-        </div>
-        <div class="field">
-          <label for="startTime">From</label>
-          <input id="startTime" type="time" value="09:00" required>
-        </div>
-        <div class="field">
-          <label for="endTime">To</label>
-          <input id="endTime" type="time" value="10:00" required>
-        </div>
-        <button class="add-btn" type="submit">+ Add Activity</button>
-      </div>
-      <p class="hint">Overnight activities are supported. For example, 11:00 PM to 6:00 AM is counted as 7 hours. Activities cannot overlap.</p>
-    </form>
+/* ---------- CSV (RFC-4180, CRLF like the samples) ---------- */
+function parseCSV(text){
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"' && f === '') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\r') { /* ignore */ }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => !(r.length === 1 && r[0] === ''));
+}
+const csvField = v => { v = String(v ?? ''); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const toCSV = rows => rows.map(r => r.map(csvField).join(',')).join('\r\n') + '\r\n';
 
-    <div class="message" id="message" role="status" aria-live="polite"></div>
+/* ---------- state ---------- */
+const S = { mode:null, user:null, items:{}, cats:[], users:[], orders:[], cart:{}, otype:null, skip:false, types:[{id:'bakery',name:'Bakery'},{id:'kitchen',name:'Base Kitchen'}], alloc:{}, view:'order', cat:'ALL', q:'',
+            sel:new Set(), mq:'', mcat:'', mlimit:150, busy:false };
+let B = null;           // active backend (Local or Cloud)
+let toastTimer;
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ toast('Browser storage is full or blocked: ' + e.message, 'err'); return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const isAdmin = () => S.user?.role === 'admin';
+const canManage = () => S.user && (S.user.role === 'admin' || S.user.role === 'manager');
+/* ---- order types (pre-screen only: never touches the CSV format) ---- */
+const DEFAULT_TYPES = [{ id:'bakery', name:'Bakery' }, { id:'kitchen', name:'Base Kitchen' }];
+const typeById = id => S.types.find(t => t.id === id);
+const typeName = id => typeById(id)?.name || null;
+const typeIcon = id => id === 'bakery' ? '🥐' : id === 'kitchen' ? '🍳' : '📦';
+const orderTypeLabel = o => typeName(o.type) || o.typeName || '—';
+const defaultTypes = cat => [norm(cat) === 'BAKERY PRODUCTS' ? 'bakery' : 'kitchen'];
+const catTypes = cat => S.alloc[catId(cat)] || defaultTypes(cat);                 // array of type ids for a category
+const itemTypes = i => {                                                         // item override ('' = follow category)
+  let ids = !i.ot ? [] : i.ot === 'both' ? ['bakery', 'kitchen'] : String(i.ot).split(',');
+  ids = ids.filter(id => typeById(id));
+  return ids.length ? ids : catTypes(i.cat);
+};
+const inType = (i, t) => itemTypes(i).includes(t);
+const typeItems = () => S.otype ? Object.values(S.items).filter(i => inType(i, S.otype)) : [];
+const typeLabelOf = i => itemTypes(i).map(typeName).filter(Boolean).join(' + ') || '—';
+function applyTypeCfg(d){
+  let types = d && Array.isArray(d.types) ? d.types.filter(t => t && t.id && t.name) : [];
+  S.types = types.length ? types : DEFAULT_TYPES.map(t => ({ ...t }));
+  if (d && d.alloc && typeof d.alloc === 'object') S.alloc = d.alloc;
+  else if (d && d.map && typeof d.map === 'object') { S.alloc = {}; Object.entries(d.map).forEach(([k, v]) => { S.alloc[k] = v === 'both' ? ['bakery', 'kitchen'] : [v]; }); }   // migrate older single-value setting
+  else S.alloc = {};
+}
+const dateOnly = (d = new Date()) => { const p = n => String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+const orderFilename = (t, d) => `${(typeName(t) || 'Order').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()}_${dateOnly(d)}.csv`;
+const pendingCount = () => S.orders.filter(o => o.status === 'pending').length;
+const sortedCats = () => { const m = new Map(); S.cats.forEach(c => m.set(norm(c), c)); Object.values(S.items).forEach(i => { if (!m.has(norm(i.cat))) m.set(norm(i.cat), i.cat); }); return [...m.values()].sort((a,b)=>a.localeCompare(b)); };
+const canonCat = name => sortedCats().find(c => norm(c) === norm(name)) || String(name).trim();
 
-    <section class="content-grid">
-      <div>
-        <h2>Daily Schedule</h2>
-        <ul class="activity-list" id="activityList"></ul>
-      </div>
-      <section class="chart-card">
-        <h2>24-Hour Visual Chart</h2>
-        <div class="chart-wrap">
-          <canvas id="timeChart" width="360" height="360" role="img" aria-label="Pie chart showing allocated and unallocated time"></canvas>
-        </div>
-        <div class="legend" id="chartLegend"></div>
-      </section>
-    </section>
-    <p class="footer-note">Your schedule is saved automatically in this browser on this device.</p>
-  </main>
+function toast(msg, type = ''){
+  const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg;
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), type === 'err' ? 6000 : 3000);
+}
 
-  <script>
-    "use strict";
+/* =====================================================================
+   BACKEND 1 — LOCAL (localStorage)
+   ===================================================================== */
+const Local = {
+  name:'local',
+  load(){
+    S.items = Object.fromEntries(store.get('od_items', []).map(i => [i.id, i]));
+    S.cats = store.get('od_cats', []); S.users = store.get('od_users', []); S.orders = store.get('od_orders', []); applyTypeCfg(store.get('od_ordertypes', null) || (store.get('od_typemap', null) ? { map:store.get('od_typemap', {}) } : null));
+  },
+  async init(){
+    this.load();
+    window.addEventListener('storage', e => { if (e.key && e.key.startsWith('od_') && S.user) { const had = new Set(S.orders.map(o => o.id)); this.load(); if (!S.users.find(u => u.id === S.user.id && u.active)) return logout(); S.user = S.users.find(u => u.id === S.user.id); loadCart(); if (canManage()) S.orders.filter(o => !had.has(o.id) && o.status === 'pending' && o.uid !== S.user.id).forEach(newOrderAlert); renderView(); } });
+    const sid = sessionStorage.getItem('od_session') || store.get('od_remember', null);
+    const u = sid && S.users.find(u => u.id === sid && u.active);
+    if (u) { S.user = u; }
+  },
+  needsSetup(){ return !S.users.some(u => u.role === 'admin' && u.active); },
+  async hashPw(pw, salt){ return sha256(salt + ':' + pw); },
+  async firstAdmin({name, username, password}){ await this.createUser({name, username, password, role:'admin'}); return this.login(username, password, true); },
+  async login(username, password, remember){
+    const u = S.users.find(u => u.username.toLowerCase() === String(username).trim().toLowerCase());
+    if (!u || u.hash !== await this.hashPw(password, u.salt)) throw new Error('Wrong username or password.');
+    if (!u.active) throw new Error('This account is disabled. Ask an admin.');
+    sessionStorage.setItem('od_session', u.id); if (remember) store.set('od_remember', u.id);
+    S.user = u;
+  },
+  async logout(){ sessionStorage.removeItem('od_session'); store.del('od_remember'); },
+  async createUser({name, username, password, role}){
+    username = String(username).trim();
+    if (!username) throw new Error('Username is required.');
+    if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+    if (S.users.some(u => u.username.toLowerCase() === username.toLowerCase())) throw new Error('That username already exists.');
+    const salt = uid(); const u = { id:uid(), name:name.trim() || username, username, role, active:true, salt, hash: await this.hashPw(password, salt), created:new Date().toISOString() };
+    S.users.push(u); store.set('od_users', S.users);
+  },
+  async updateUser(id, patch){ const u = S.users.find(u => u.id === id); if (!u) return; if (patch.password) { patch.salt = uid(); patch.hash = await this.hashPw(patch.password, patch.salt); delete patch.password; } Object.assign(u, patch); store.set('od_users', S.users); if (S.user?.id === id) S.user = u; },
+  async deleteUser(id){ S.users = S.users.filter(u => u.id !== id); store.set('od_users', S.users); try { Object.keys(localStorage).filter(k => k.startsWith('od_cart_' + id + '_')).forEach(k => localStorage.removeItem(k)); } catch(_) {} },
+  async putItems(){ store.set('od_items', Object.values(S.items)); },
+  async delItems(){ store.set('od_items', Object.values(S.items)); },
+  async putCats(){ store.set('od_cats', S.cats); },
+  async delCats(){ store.set('od_cats', S.cats); },
+  async putOrder(){ store.set('od_orders', S.orders); },
+  async delOrder(){ store.set('od_orders', S.orders); },
+  async putTypeMap(){ store.set('od_ordertypes', { types:S.types, alloc:S.alloc }); },
+  async replaceMenu(){ store.set('od_items', Object.values(S.items)); store.set('od_cats', S.cats); },
+  async afterLogin(){}, async beforeLogout(){}
+};
 
-    const STORAGE_KEY = "daily_24hr_tracker_v2";
-    const PALETTE = [
-      "#3478f6", "#21a675", "#f0b429", "#ed8247", "#9165d8",
-      "#19a6a0", "#e45b67", "#526477", "#d66ba4", "#7c9b3d",
-      "#5b8def", "#bd8050", "#6b78c9", "#35a0c5", "#a36b9a"
-    ];
-    const UNALLOCATED_COLOR = "#dfe5ed";
+/* =====================================================================
+   BACKEND 2 — CLOUD (Firebase Auth + Firestore)
+   ===================================================================== */
+const Cloud = {
+  name:'cloud', cfg:null, app:null, auth:null, db:null, unsubs:[], creating:false, bootstrapped:true,
+  menuMode:null, legacyUnsubs:[], pend:{}, rec:{}, extra:{}, recLast:null, pageCursor:null, hasMore:false, loadingMore:false,
+  async loadSDK(){
+    if (window.firebase?.firestore) return;
+    for (const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])
+      await new Promise((res, rej) => { const s = document.createElement('script'); s.src = SDK + f; s.onload = res; s.onerror = () => rej(new Error('Could not load Firebase SDK (' + f + '). Check your internet connection.')); document.head.appendChild(s); });
+  },
+  async init(){
+    this.cfg = FIREBASE_CONFIG || store.get('od_fbcfg', null);
+    if (!this.cfg) throw new Error('No Firebase config saved.');
+    await this.loadSDK();
+    this.app = firebase.initializeApp(this.cfg); this.auth = firebase.auth(); this.db = firebase.firestore();
+    this.db.settings({ ignoreUndefinedProperties:true });
+    try { const b = await this.db.doc('settings/bootstrap').get(); this.bootstrapped = b.exists; } catch(e){ throw new Error('Cannot reach Firestore: ' + e.message + ' (Is Firestore created and are the rules published?)'); }
+    await new Promise(res => { const un = this.auth.onAuthStateChanged(async fu => {
+      if (this.creating) return;
+      if (fu) { try { await this.attach(fu); } catch(e){ await this.auth.signOut(); S.user = null; S.error = e.message; } }
+      else if (S.user) { S.user = null; stopSync(); }
+      res(); if (S.mode) { renderAll(); } }); });
+  },
+  needsSetup(){ return !this.bootstrapped; },
+  async attach(fu){
+    const d = await this.db.doc('users/' + fu.uid).get();
+    if (!d.exists) throw new Error('No profile for this account. Ask an admin to create your user.');
+    const u = { id:fu.uid, ...d.data() };
+    if (!u.active) throw new Error('This account is disabled. Ask an admin.');
+    S.user = u; this.sync();
+  },
+  email(login){ login = String(login).trim().toLowerCase(); return login.includes('@') ? login : login + '@' + SYNTH_DOMAIN; },
+  async firstAdmin({name, username, password}){
+    if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+    const email = this.email(username); this.creating = true;
+    try {
+      const cr = await this.auth.createUserWithEmailAndPassword(email, password);
+      const b = this.db.batch(); const now = new Date().toISOString();
+      b.set(this.db.doc('settings/bootstrap'), { uid:cr.user.uid, at:now });
+      b.set(this.db.doc('users/' + cr.user.uid), { name:name.trim() || username, username:email, role:'admin', active:true, created:now });
+      await b.commit(); this.bootstrapped = true; await this.attach(cr.user);
+    } catch(e){ try { await this.auth.currentUser?.delete(); } catch(_){} throw e; } finally { this.creating = false; }
+  },
+  async login(username, password){
+    this.creating = true;
+    try { const cr = await this.auth.signInWithEmailAndPassword(this.email(username), password); await this.attach(cr.user); }
+    catch(e){ await this.auth.signOut().catch(()=>{}); throw new Error(/auth\/(invalid|wrong|user-not)/.test(e.code||'') ? 'Wrong username or password.' : e.message); }
+    finally { this.creating = false; }
+  },
+  async logout(){ await this.auth.signOut(); },
+  async createUser({name, username, password, role}){
+    if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+    const email = this.email(username);
+    const sec = firebase.initializeApp(this.cfg, 'sec' + Date.now());
+    try {
+      const cr = await sec.auth().createUserWithEmailAndPassword(email, password);
+      await this.db.doc('users/' + cr.user.uid).set({ name:name.trim() || username, username:email, role, active:true, created:new Date().toISOString() });
+      await sec.auth().signOut(); await this.loadUsers();
+    } catch(e){ throw new Error(e.code === 'auth/email-already-in-use' ? 'That username already exists.' : e.message); }
+    finally { await sec.delete().catch(()=>{}); }
+  },
+  async updateUser(id, patch){ delete patch.password; await this.db.doc('users/' + id).update(patch); await this.loadUsers(); },
+  async deleteUser(id){ await this.db.doc('users/' + id).delete(); await this.loadUsers(); },
+  async resetEmail(email){ await this.auth.sendPasswordResetEmail(email); },
+  async batch(ops){ for (let i = 0; i < ops.length; i += 400) { const b = this.db.batch(); ops.slice(i, i + 400).forEach(o => o.del ? b.delete(o.ref) : b.set(o.ref, o.data)); await b.commit(); } },
+  // Menu is ONE document (menu/all): opening the tool costs 1 read. Before the one-time upgrade it falls back to the old per-item documents.
+  async putItems(arr){
+    if (this.menuMode !== 'doc') return this.batch(arr.map(i => ({ ref:this.db.doc('menu/' + i.id), data:i })));
+    const items = {}; arr.forEach(i => { if (String(i.img || '').startsWith('data:')) throw new Error('Uploaded photos are not supported in cloud mode — use an image link instead.'); items[i.id] = i; });
+    await this.db.doc('menu/all').set({ items }, { merge:true }); },
+  async delItems(ids){
+    if (this.menuMode !== 'doc') return this.batch(ids.map(id => ({ ref:this.db.doc('menu/' + id), del:true })));
+    const u = {}; ids.forEach(id => { u['items.' + id] = firebase.firestore.FieldValue.delete(); }); await this.db.doc('menu/all').update(u); },
+  async putCats(names){
+    if (this.menuMode !== 'doc') return this.batch(names.map(n => ({ ref:this.db.doc('categories/' + catId(n)), data:{ name:n } })));
+    await this.db.doc('menu/all').set({ cats:firebase.firestore.FieldValue.arrayUnion(...names) }, { merge:true }); },
+  async delCats(names){
+    if (this.menuMode !== 'doc') return this.batch(names.map(n => ({ ref:this.db.doc('categories/' + catId(n)), del:true })));
+    await this.db.doc('menu/all').update({ cats:firebase.firestore.FieldValue.arrayRemove(...names) }); },
+  async migrate(){
+    const [ms, cs] = await Promise.all([this.db.collection('menu').get(), this.db.collection('categories').get()]);
+    const items = {}; ms.forEach(d => { if (d.id !== 'all') items[d.id] = { ...d.data(), id:d.id }; });
+    const cats = []; cs.forEach(d => { const n = d.data().name; if (n) cats.push(n); });
+    Object.values(items).forEach(i => { if (!cats.some(c => norm(c) === norm(i.cat))) cats.push(i.cat); });
+    if (!Object.keys(items).length) throw new Error('No menu items found to upgrade.');
+    const size = JSON.stringify({ items, cats }).length;
+    if (size > 900000) throw new Error(`The menu is ${Math.round(size / 1024)} KB — too large for one document (limit about 900 KB). Remove uploaded photos first.`);
+    await this.db.doc('menu/all').set({ items, cats, v:2, at:new Date().toISOString() });
+  },
+  async loadUsers(){ if (!isAdmin()) return; const s = await this.db.collection('users').get(); S.users = []; s.forEach(d => S.users.push({ id:d.id, ...d.data() })); },
+  rebuildOrders(){ const m = new Map(); [this.pend, this.extra, this.rec].forEach(o => Object.values(o).forEach(x => m.set(x.id, x))); S.orders = [...m.values()]; },
+  async loadMore(){
+    if (this.loadingMore || !this.hasMore) return; this.loadingMore = true;
+    try {
+      const col = this.db.collection('orders'); let q = canManage() ? col : col.where('uid', '==', S.user.id);
+      const cur = this.pageCursor || this.recLast; if (cur) q = q.startAfter(cur);
+      const snap = await q.limit(10).get();
+      snap.forEach(d => { this.extra[d.id] = d.data(); });
+      if (snap.docs.length) this.pageCursor = snap.docs[snap.docs.length - 1];
+      this.hasMore = snap.docs.length === 10; this.rebuildOrders();
+    } finally { this.loadingMore = false; }
+  },
+  async putOrder(o){ await this.db.doc('orders/' + o.id).set(o); if (canManage() && o.status !== 'pending') { this.extra[o.id] = o; this.rebuildOrders(); } },
+  async delOrder(id){ await this.db.doc('orders/' + id).delete(); delete this.pend[id]; delete this.rec[id]; delete this.extra[id]; this.rebuildOrders(); },
+  async putTypeMap(){ await this.db.doc('settings/ordertypes').set({ types:S.types, alloc:S.alloc }); },
+  async replaceMenu(){},
+  startLegacy(err, kick){
+    if (this.legacyUnsubs.length) return;
+    this.legacyUnsubs.push(this.db.collection('menu').onSnapshot(s => { if (this.menuMode !== 'legacy') return; S.items = {}; s.forEach(d => { if (d.id !== 'all') S.items[d.id] = { ...d.data(), id:d.id }; }); kick(); }, err));
+    this.legacyUnsubs.push(this.db.collection('categories').onSnapshot(s => { if (this.menuMode !== 'legacy') return; S.cats = []; s.forEach(d => S.cats.push(d.data().name)); kick(); }, err));
+  },
+  stopLegacy(){ this.legacyUnsubs.forEach(u => u()); this.legacyUnsubs = []; },
+  sync(){
+    this.stop(); this.pend = {}; this.rec = {}; this.extra = {}; this.recLast = null; this.pageCursor = null; this.hasMore = false; this.menuMode = null; S.orders = [];
+    const err = e => toast('Sync error: ' + e.message, 'err');
+    const kick = () => { clearTimeout(kick.t); kick.t = setTimeout(() => { if (S.user) { renderView(); } }, 60); };
+    // 1 read: the whole menu + categories
+    this.unsubs.push(this.db.doc('menu/all').onSnapshot(d => {
+      if (d.exists) { this.stopLegacy(); this.menuMode = 'doc'; const v = d.data(); S.items = {}; Object.entries(v.items || {}).forEach(([k, it]) => { S.items[k] = { ...it, id:k }; }); S.cats = Array.isArray(v.cats) ? v.cats.slice() : []; }
+      else { this.menuMode = 'legacy'; this.startLegacy(err, kick); }
+      kick(); }, err));
+    // Orders: managers = every pending order + the latest 5; users = their own latest 7. Older ones load on demand (10 at a time).
+    const col = this.db.collection('orders'), N = canManage() ? 5 : 7; let firstRec = true, firstPend = true;
+    const base = canManage() ? col : col.where('uid', '==', S.user.id);
+    this.unsubs.push(base.limit(N).onSnapshot(s => {
+      s.docChanges().forEach(c => { if (c.type !== 'removed') this.rec[c.doc.id] = c.doc.data(); });
+      this.recLast = s.docs[s.docs.length - 1] || null; if (firstRec) { this.hasMore = s.size >= N; firstRec = false; }
+      this.rebuildOrders(); kick(); }, err));
+    if (canManage()) this.unsubs.push(col.where('status', '==', 'pending').onSnapshot(s => {
+      s.docChanges().forEach(c => { const o = c.doc.data(); if (c.type === 'removed') delete this.pend[c.doc.id]; else { this.pend[c.doc.id] = o; if (c.type === 'added' && !firstPend && o.uid !== S.user.id) newOrderAlert(o); } });
+      firstPend = false; this.rebuildOrders(); kick(); }, err));
+    this.unsubs.push(this.db.doc('settings/ordertypes').onSnapshot(d => { applyTypeCfg(d.exists ? d.data() : null); kick(); }, err));
+    // (The users list is loaded only when an admin opens the Users tab.)
+  },
+  stop(){ this.unsubs.forEach(u => u()); this.unsubs = []; this.stopLegacy(); }
+};
+function stopSync(){ if (B === Cloud) Cloud.stop(); }
 
-    const form = document.getElementById("activityForm");
-    const nameInput = document.getElementById("activityName");
-    const startInput = document.getElementById("startTime");
-    const endInput = document.getElementById("endTime");
-    const listElement = document.getElementById("activityList");
-    const totalElement = document.getElementById("totalHours");
-    const remainingElement = document.getElementById("remainingHours");
-    const statusBar = document.getElementById("statusBar");
-    const canvas = document.getElementById("timeChart");
-    const legendElement = document.getElementById("chartLegend");
-    const messageElement = document.getElementById("message");
+/* =====================================================================
+   DATA OPERATIONS (shared by both backends)
+   ===================================================================== */
+async function run(fn){ if (S.busy) return; S.busy = true; try { return await fn(); } catch(e){ console.error(e); toast(e.message || String(e), 'err'); } finally { S.busy = false; } }
+function nextOrd(){ return Object.values(S.items).reduce((m, i) => Math.max(m, i.ord ?? 0), 0) + 1; }
+async function commitMenu({ put = [], del = [], catsAdd = [], catsDel = [] }){
+  put.forEach(i => { S.items[i.id] = i; }); del.forEach(id => { delete S.items[id]; });
+  catsAdd.forEach(c => { if (!S.cats.some(x => norm(x) === norm(c))) S.cats.push(c); });
+  catsDel.forEach(c => { S.cats = S.cats.filter(x => norm(x) !== norm(c)); });
+  // make sure every item's category exists as an explicit category too
+  const have = new Set(S.cats.map(norm)); const extra = [];
+  Object.values(S.items).forEach(i => { if (!have.has(norm(i.cat))) { have.add(norm(i.cat)); S.cats.push(i.cat); extra.push(i.cat); } });
+  if (B === Local) { await Local.replaceMenu(); }
+  else {
+    if (put.length) await B.putItems(put);
+    if (del.length) await B.delItems(del);
+    if (catsAdd.length || extra.length) await B.putCats([...catsAdd, ...extra]);
+    if (catsDel.length) await B.delCats(catsDel);
+  }
+}
+function newItem(f){ return { id:itemId(f.name), cat:f.cat, name:f.name, unit:f.unit, price:f.price ?? null, img:f.img || '', on:f.on !== false, ord:f.ord ?? nextOrd(), ot:f.ot || '' }; }
 
-    function loadActivities() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (!saved) return [];
-        const parsed = JSON.parse(saved);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.filter(item =>
-          item &&
-          typeof item.name === "string" &&
-          /^\d{2}:\d{2}$/.test(item.start) &&
-          /^\d{2}:\d{2}$/.test(item.end) &&
-          Number.isFinite(Number(item.hours))
-        ).map((item, index) => ({
-          name: item.name.slice(0, 60),
-          start: item.start,
-          end: item.end,
-          hours: calculateDuration(item.start, item.end),
-          color: typeof item.color === "string" ? item.color : getColor(index)
-        }));
-      } catch (error) {
-        console.warn("Could not load saved tracker data:", error);
-        return [];
-      }
-    }
+/* ---------- cart ---------- */
+const cartKey = () => 'od_cart_' + S.user.id + '_' + S.otype;
+function loadCart(){ S.cart = S.user && S.otype ? store.get(cartKey(), {}) : {}; }
+function saveCart(){ if (S.user && S.otype) store.set(cartKey(), S.cart); }
+function setQty(id, q){
+  const it = S.items[id]; if (!it || !it.on) return;
+  q = Math.round(q * 1000) / 1000;
+  if (!(q > 0)) delete S.cart[id]; else S.cart[id] = { q:Math.min(q, 99999), c:S.cart[id]?.c || '' };
+  saveCart(); refreshCardAndCart(id);
+}
+function cartLines(){
+  return Object.values(S.items).filter(i => S.cart[i.id]?.q > 0).sort((a,b) => (a.ord ?? 0) - (b.ord ?? 0))
+    .map(i => ({ id:i.id, cat:i.cat, name:i.name, unit:i.unit, q:S.cart[i.id].q, c:S.cart[i.id].c || '', on:i.on }));
+}
+const linesToRows = lines => lines.map(l => [l.cat, l.name, l.unit, fmtQty(l.q), l.c || '']);
+const linesToCSV = lines => toCSV([CSV_HEADER, ...linesToRows(lines)]);
+function download(filename, text, mime = 'text/csv;charset=utf-8'){
+  const blob = new Blob([text], { type:mime }); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
 
-    let activities = loadActivities();
+/* =====================================================================
+   MODALS
+   ===================================================================== */
+function closeModal(){ $('#mroot').innerHTML = ''; document.body.style.overflow = ''; }
+function modal({ title, body, actions = [], wide = false, onOpen }){
+  $('#mroot').innerHTML = `<div class="mroot" data-act="mclose-bg"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><div class="mh"><h3>${esc(title)}</h3><button data-act="mclose" aria-label="Close">×</button></div><div class="mb">${body}</div>${actions.length?`<div class="mf">${actions.map((a,i)=>`<button class="btn ${a.cls||''}" data-mi="${i}">${esc(a.label)}</button>`).join('')}</div>`:''}</div></div>`;
+  document.body.style.overflow = 'hidden';
+  $$('.mf [data-mi]').forEach(b => b.onclick = async () => { const a = actions[+b.dataset.mi]; if (a.fn) { const r = await a.fn(b); if (r !== false && !a.keep) closeModal(); } else closeModal(); });
+  onOpen?.($('.modal'));
+  const f = $('.modal input:not([type=file]):not([type=checkbox]):not([type=radio]),.modal select'); if (f && !wide && matchMedia('(pointer:fine)').matches) f.focus();
+}
+function confirmBox(msg, okLabel = 'Confirm', danger = true){
+  return new Promise(res => modal({ title:'Please confirm', body:`<p style="margin:6px 0 0">${msg}</p>`, actions:[
+    { label:'Cancel', fn:() => { res(false); } }, { label:okLabel, cls: danger ? 'pri' : 'pri', fn:() => { res(true); } }] }));
+}
 
-    function getColor(index) {
-      return PALETTE[index % PALETTE.length];
-    }
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+let raf; function renderAll(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(_renderAll); }
+function renderView(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!S.user) return _renderAll(); if (!$('#main')) return _renderAll(); drawView(); }); }
 
-    function saveActivities() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(activities));
-      } catch (error) {
-        showMessage("Your browser could not save the changes. Check your browser storage settings.", "error");
-        console.warn("Could not save tracker data:", error);
-      }
-    }
+function _renderAll(){
+  const app = $('#app');
+  if (!S.mode) return setupScreen(app);
+  if (!B) return app.innerHTML = `<div class="auth"><div class="authcard"><p>Connecting…</p></div></div>`;
+  if (!S.user) return B.needsSetup() ? adminSetupScreen(app) : loginScreen(app);
+  if (S.otype && !typeById(S.otype)) { S.otype = null; S.cart = {}; try { sessionStorage.removeItem('od_otype'); } catch(_){} }
+  if (!S.otype) { try { const t = sessionStorage.getItem('od_otype'); if (t && typeById(t)) S.otype = t; } catch(_){} }
+  if (!S.otype && !S.skip) return typeScreen(app);
+  if (!$('#main')) { loadCart(); shell(app); }
+  else syncShellTabs();
+  drawView();
+}
 
-    function timeToMinutes(time) {
-      const parts = time.split(":").map(Number);
-      return parts[0] * 60 + parts[1];
-    }
+function typeScreen(app){
+  const cnt = t => Object.values(S.items).filter(i => i.on && inType(i, t)).length;
+  app.innerHTML = `<div class="auth"><div class="authcard">${brandBlock()}<h1>What are you ordering?</h1><p>Hi ${esc(S.user.name)} — choose the order type to open the right menu.</p>
+  ${S.types.map(t => `<button class="choice" data-act="settype" data-t="${esc(t.id)}"><b>${typeIcon(t.id)} ${esc(t.name)} order</b><span>${cnt(t.id)} items available</span></button>`).join('')}
+  ${canManage() ? '<p style="margin-top:16px;font-size:13px"><a href="#" data-act="skiptype" style="color:var(--mute)">Skip → manage orders, menu &amp; settings</a></p>' : ''}
+  <p style="margin-top:10px;font-size:13px"><a href="#" data-act="logout" style="color:var(--mute)">Sign out</a></p></div></div>`;
+}
+function brandBlock(){ return `<div class="logo">OD</div>`; }
+function setupScreen(app){
+  app.innerHTML = `<div class="auth"><div class="authcard">${brandBlock()}<h1>Welcome to Order Desk</h1><p>Where should the menu, users and orders be stored?</p>
+  <button class="choice" data-act="mode-local"><b>💾 This browser (local storage)</b><span>Works instantly and offline. Data stays on this device only.</span></button>
+  <button class="choice" data-act="mode-cloud"><b>☁ Firebase cloud sync</b><span>Shared by all your devices and staff. Needs a free Firebase project (Auth + Firestore).</span></button></div></div>`;
+}
+function cloudCfgScreen(){
+  const cur = store.get('od_fbcfg', null);
+  $('#app').innerHTML = `<div class="auth"><div class="authcard">${brandBlock()}<h1>Connect Firebase</h1><p>In the Firebase console: create a project → add a <b>Web app</b> → enable <b>Authentication → Email/Password</b> → create a <b>Firestore database</b> → publish the security rules (shown in Settings after sign-in, also saved as <code>firestore.rules</code>).</p>
+  <form data-form="cfg"><label class="f">Paste your Firebase web config</label><textarea class="in" name="cfg" rows="8" placeholder='const firebaseConfig = {\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "...",\n  appId: "..."\n};'>${esc(cur ? JSON.stringify(cur, null, 2) : '')}</textarea><div class="err" id="cfgerr"></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn ghost" type="button" data-act="mode-reset">Back</button><button class="btn pri" style="flex:1">Connect</button></div></form></div></div>`;
+}
+function adminSetupScreen(app){
+  app.innerHTML = `<div class="auth"><div class="authcard">${brandBlock()}<h1>Create the admin account</h1><p>This first account has full control (menu, users, backup). ${S.mode==='cloud'?'Use a real email if you want password-reset emails.':''}</p>
+  <form data-form="first"><label class="f">Your name</label><input class="in" name="name" required autocomplete="name">
+  <label class="f">${S.mode==='cloud'?'Email or username':'Username'}</label><input class="in" name="username" required autocomplete="username" autocapitalize="none">
+  <label class="f">Password (min 6 characters)</label><input class="in" name="password" type="password" minlength="6" required autocomplete="new-password">
+  <div class="err" id="autherr">${esc(S.error||'')}</div><button class="btn pri" style="width:100%;margin-top:16px;padding:12px">Create admin &amp; start</button></form></div></div>`;
+}
+function loginScreen(app){
+  app.innerHTML = `<div class="auth"><div class="authcard">${brandBlock()}<h1>Sign in</h1><p>Order Desk · ${S.mode==='cloud'?'Cloud sync':'Local mode'}</p>
+  <form data-form="login"><label class="f">${S.mode==='cloud'?'Email or username':'Username'}</label><input class="in" name="username" required autocomplete="username" autocapitalize="none">
+  <label class="f">Password</label><input class="in" name="password" type="password" required autocomplete="current-password">
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" name="remember" style="accent-color:var(--red)"> Keep me signed in on this device</label>
+  <div class="err" id="autherr">${esc(S.error||'')}</div><button class="btn pri" style="width:100%;margin-top:14px;padding:12px">Sign in</button></form>
+  ${FIREBASE_CONFIG?'':'<p style="margin-top:18px;font-size:13px"><a href="#" data-act="mode-reset" style="color:var(--mute)">Change storage mode</a></p>'}</div></div>`;
+  S.error = '';
+}
 
-    function calculateDuration(start, end) {
-      const startMinutes = timeToMinutes(start);
-      let endMinutes = timeToMinutes(end);
-      if (endMinutes <= startMinutes) endMinutes += 24 * 60;
-      return (endMinutes - startMinutes) / 60;
-    }
+const TABS = () => { const t = [['order','🛒 Order'], ['history','🧾 History']]; if (canManage()) { const n = pendingCount(); t.splice(1, 0, ['queue','📥 Orders' + (n ? ` (${n})` : '')], ['menu','🍽️ Menu']); } if (isAdmin()) t.push(['users','👥 Users'], ['settings','⚙️ Settings']); return t; };
+function shell(app){
+  app.innerHTML = `<header class="top"><div class="brand">${brandBlock()}<b>Order Desk</b><span class="pill ${S.mode}">${S.mode==='cloud'?'☁ Cloud sync':'💾 Local'}</span></div>
+  <div class="who"><span>${esc(S.user.name)}<em>${esc(S.user.role)}</em></span><button class="btn ghost sm" data-act="logout">Sign out</button></div></header>
+  <nav class="tabs" id="tabs"></nav><div id="upbar"></div><main id="main"></main><div id="cartbar"></div><div class="scrim" id="scrim" data-act="cartclose"></div>`;
+  syncShellTabs();
+}
+const moreBtn = () => S.mode === 'cloud' && Cloud.hasMore ? '<div style="text-align:center;margin:14px 0 4px"><button class="btn" data-act="moreorders">Load 10 more orders</button></div>' : '';
+function syncShellTabs(){ const ub = $('#upbar'); if (ub) ub.innerHTML = (S.mode === 'cloud' && Cloud.menuMode === 'legacy' && canManage()) ? `<div class="upbar"><span><b>Menu storage upgrade available.</b> It moves the menu into a single document, so opening the tool costs a handful of reads instead of hundreds. Download a backup (Settings) first, then upgrade once.</span><button class="btn pri sm" data-act="migrate">Upgrade now</button></div>` : '';
+  $('#tabs').innerHTML = TABS().map(([k,l]) => `<button class="tab ${S.view===k?'on':''}" data-act="nav" data-v="${k}">${l}</button>`).join(''); }
 
-    function formatTime12Hour(time24) {
-      const [hourString, minute] = time24.split(":");
-      const hour24 = Number(hourString);
-      const suffix = hour24 >= 12 ? "PM" : "AM";
-      const hour12 = hour24 % 12 || 12;
-      return `${hour12}:${minute} ${suffix}`;
-    }
+function drawView(){
+  if (S.otype && !typeById(S.otype)) { S.otype = null; S.cart = {}; try { sessionStorage.removeItem('od_otype'); } catch(_) {} return renderAll(); }
+  syncShellTabs();
+  if (!TABS().some(t => t[0] === S.view)) S.view = 'order';
+  const m = $('#main'); const v = S.view;
+  const keep = document.activeElement?.id, pos = document.activeElement?.selectionStart;
+  if (v === 'order') { if (!$('#list')) m.innerHTML = orderSkeleton(); refreshOrder(); }
+  else if (v === 'menu') { if (!$('#mtable')) m.innerHTML = menuSkeleton(); drawMenu(); }
+  else if (v === 'queue') drawQueue(m);
+  else if (v === 'users') drawUsers(m);
+  else if (v === 'history') drawHistory(m);
+  else if (v === 'settings') drawSettings(m);
+  if (v !== 'order') { $('#cartbar')?.classList.remove('show'); }
+  if (keep && $('#' + keep) && document.activeElement?.id !== keep) { const e = $('#' + keep); e.focus(); try { e.setSelectionRange(pos, pos); } catch(_){} }
+}
 
-    function formatHours(hours) {
-      return Number.isInteger(hours) ? String(hours) : hours.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
-    }
+/* ---------- ORDER VIEW ---------- */
+function orderSkeleton(){
+  return `<div class="order"><aside class="side" id="side"></aside><section><div class="otbar"><span>${S.otype ? typeIcon(S.otype) + ' ' + esc(typeName(S.otype)) + ' order' : 'No order type selected'}</span><button class="btn sm" data-act="switchtype">${S.otype ? 'Switch type' : 'Choose type'}</button></div><div class="bar"><div class="search"><input class="in" id="search" type="search" placeholder="Search items, categories or units…" value="${esc(S.q)}" autocomplete="off"></div><div class="chips" id="chips"></div></div><div id="list"></div></section><aside class="cart" id="cart"></aside></div>`;
+}
+function refreshOrder(){ drawCats(); drawList(); drawCart(); }
+function catCounts(){ const c = {}; Object.values(S.items).forEach(i => c[i.cat] = (c[i.cat] || 0) + 1); return c; }
+function typedCounts(){ const c = {}; typeItems().forEach(i => c[i.cat] = (c[i.cat] || 0) + 1); return c; }
+function drawCats(){
+  const counts = typedCounts(), total = typeItems().length, inCart = Object.keys(S.cart).filter(id => S.items[id]).length;
+  const cats = sortedCats().filter(c => counts[c]);
+  const btn = (k, l, n) => `<button class="sidebtn ${S.cat===k?'on':''}" data-act="cat" data-c="${esc(k)}"><span>${esc(l)}</span><small>${n}</small></button>`;
+  $('#side').innerHTML = `<h4>Menu</h4>${btn('ALL','All items',total)}${btn('__CART','In my order',inCart)}<h4>Categories</h4>${cats.map(c => btn(c, c, counts[c])).join('')}`;
+  const chip = (k, l) => `<button class="chip ${S.cat===k?'on':''}" data-act="cat" data-c="${esc(k)}">${esc(l)}</button>`;
+  $('#chips').innerHTML = chip('ALL','All') + chip('__CART',`In order (${inCart})`) + cats.map(c => chip(c, c)).join('');
+}
+function visibleItems(){
+  const q = norm(S.q); let l = S.cat === '__CART' ? Object.values(S.items) : typeItems();
+  if (S.cat === '__CART') l = l.filter(i => S.cart[i.id]); else if (S.cat !== 'ALL') l = l.filter(i => i.cat === S.cat);
+  if (q) l = l.filter(i => norm(i.name).includes(q) || norm(i.cat).includes(q) || norm(i.unit).includes(q));
+  return l;
+}
+function stepper(i){
+  const q = S.cart[i.id]?.q;
+  if (!i.on) return `<span class="na">Unavailable</span>`;
+  if (!q) return `<button class="add" data-act="add" data-id="${i.id}">ADD</button>`;
+  return `<div class="step"><button data-act="dec" data-id="${i.id}" aria-label="Less">−</button><input class="qin" data-id="${i.id}" value="${fmtQty(q)}" inputmode="decimal" aria-label="Quantity"><button data-act="inc" data-id="${i.id}" aria-label="More">+</button></div>`;
+}
+function cardHTML(i, showCat){
+  const inc = S.cart[i.id]?.q > 0;
+  return `<div class="card ${inc?'inc':''} ${i.on?'':'off'}" data-card="${i.id}">
+    <div class="tile" style="--h:${hue(i.cat)}">${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy">` : `<span>${esc(initials(i.name))}</span>`}</div>
+    <div class="info"><div class="nm">${esc(i.name.trim())}</div><div class="meta"><span class="unit">${esc(i.unit)}</span>${i.price != null && i.price !== '' ? `<span class="price">₹${esc(i.price)}</span>` : ''}</div>${showCat ? `<div class="cat">${esc(i.cat)}</div>` : ''}</div>
+    <div class="act">${stepper(i)}${canManage() ? `<label class="sw" title="${i.on?'Available':'Unavailable'}"><input type="checkbox" data-act="toggle" data-id="${i.id}" ${i.on?'checked':''}><i></i></label>` : ''}</div></div>`;
+}
+function drawList(){
+  const list = visibleItems(), el = $('#list');
+  if (!S.otype) { el.innerHTML = `<div class="empty"><b>Choose an order type</b>Pick an order type to open its menu.<br><br><button class="btn pri" data-act="switchtype">Choose order type</button></div>`; return; }
+  if (!Object.keys(S.items).length) {
+    el.innerHTML = `<div class="empty"><b>The menu is empty</b>${canManage() ? `Import your CSV to load categories and items.<br><br><button class="btn pri" data-act="import">Import CSV</button>` : 'Ask an admin to load the menu.'}</div>`; return;
+  }
+  if (!typeItems().length && S.cat !== '__CART') { el.innerHTML = `<div class="empty"><b>No items for this order type</b>${canManage() ? 'Allocate categories in Settings → Order types.' : 'Ask an admin to allocate items to this order type.'}</div>`; return; }
+  if (!list.length) { el.innerHTML = `<div class="empty"><b>${S.cat==='__CART'?'Nothing in your order yet':'No items found'}</b>${S.cat==='__CART'?'Tap ADD on any item to start.':'Try a different search or category.'}</div>`; return; }
+  const groups = new Map(); list.forEach(i => { if (!groups.has(i.cat)) groups.set(i.cat, []); groups.get(i.cat).push(i); });
+  const showCat = false;
+  el.innerHTML = [...groups.keys()].sort((a,b) => a.localeCompare(b)).map(c => {
+    const arr = groups.get(c).sort((a,b) => (b.on - a.on) || a.name.trim().localeCompare(b.name.trim()));
+    return `<div class="sec"><h3>${esc(c)} <small>${arr.length} item${arr.length>1?'s':''}</small></h3><div class="grid">${arr.map(i => cardHTML(i, showCat)).join('')}</div></div>`;
+  }).join('');
+}
+function refreshCardAndCart(id){
+  const it = S.items[id], card = $(`[data-card="${id}"]`);
+  if (S.cat === '__CART' && !S.cart[id]) drawList();
+  else if (card && it) { card.querySelector('.act').firstElementChild.outerHTML = stepper(it); card.classList.toggle('inc', !!S.cart[id]); }
+  drawCats(); drawCart();
+}
+function drawCart(){
+  const lines = cartLines(), el = $('#cart'), bar = $('#cartbar'); if (!el) return;
+  const n = lines.length, priced = lines.reduce((s, l) => { const p = parseFloat(S.items[l.id]?.price); return s + (isNaN(p) ? 0 : p * l.q); }, 0);
+  const anyPrice = lines.some(l => S.items[l.id]?.price != null && S.items[l.id]?.price !== '');
+  el.innerHTML = `<header><h3>Your order ${n ? `<small style="color:var(--mute);font-weight:500">· ${n} item${n>1?'s':''}</small>` : ''}</h3><button class="x" data-act="cartclose" aria-label="Close">×</button></header>
+  <div class="lines">${n ? lines.map(l => `<div class="line"><div class="t"><div><b>${esc(l.name.trim())}</b><small>${esc(l.cat)} · ${esc(l.unit)}${l.on?'':' · <span style="color:var(--red)">unavailable</span>'}</small></div><button class="rm" data-act="rm" data-id="${l.id}" aria-label="Remove">×</button></div>
+    <div class="b"><div class="step"><button data-act="dec" data-id="${l.id}">−</button><input class="qin" data-id="${l.id}" value="${fmtQty(l.q)}" inputmode="decimal"><button data-act="inc" data-id="${l.id}">+</button></div><input class="cm" data-cm="${l.id}" placeholder="Comment (optional)" value="${esc(l.c)}" maxlength="200"></div></div>`).join('') : `<div class="empty" style="box-shadow:none;padding:30px 10px"><b>Cart is empty</b>Add items from the menu.</div>`}</div>
+  <div class="cfoot"><div class="sum"><span>Items in order</span><b>${n}</b></div>${anyPrice ? `<div class="sum"><span>Estimated value</span><b>₹${priced.toFixed(2)}</b></div>` : ''}
+  <button class="btn pri" data-act="preview" ${n?'':'disabled'}>${canManage() ? 'Preview &amp; download CSV' : 'Place order'}</button><button class="btn" data-act="clearcart" ${n?'':'disabled'}>Clear order</button></div>`;
+  bar.classList.toggle('show', n > 0 && S.view === 'order');
+  bar.innerHTML = n ? `<button data-act="cartopen"><span>${n} item${n>1?'s':''} in order</span><span>View order →</span></button>` : '';
+}
 
-    // Split overnight intervals into two pieces so overlap checks work across midnight.
-    function getSegments(start, end) {
-      const startMinutes = timeToMinutes(start);
-      let endMinutes = timeToMinutes(end);
-      if (endMinutes <= startMinutes) endMinutes += 1440;
-      if (endMinutes <= 1440) return [[startMinutes, endMinutes]];
-      return [[startMinutes, 1440], [0, endMinutes - 1440]];
-    }
+/* ---------- MENU MANAGEMENT VIEW ---------- */
+function menuSkeleton(){
+  return `<div class="panel"><div class="tools"><input class="in grow" id="mq" type="search" placeholder="Search menu…" value="${esc(S.mq)}"><select class="sel" id="mcat"></select>
+  <button class="btn pri" data-act="newitem">+ Add item</button><button class="btn" data-act="cats">Categories</button><button class="btn" data-act="import">⬆ Import CSV</button><button class="btn" data-act="exportmenu">⬇ Export menu CSV</button></div><div id="mstats"></div><div id="mbulk"></div><div id="mtable"></div></div>`;
+}
+function menuList(){
+  const q = norm(S.mq); return Object.values(S.items).filter(i => (!S.mcat || i.cat === S.mcat) && (!q || norm(i.name).includes(q) || norm(i.cat).includes(q) || norm(i.unit).includes(q)))
+    .sort((a,b) => a.cat.localeCompare(b.cat) || a.name.trim().localeCompare(b.name.trim()));
+}
+function drawMenu(){
+  const all = Object.values(S.items), off = all.filter(i => !i.on).length;
+  $('#mcat').innerHTML = `<option value="">All categories</option>` + sortedCats().map(c => `<option value="${esc(c)}" ${S.mcat===c?'selected':''}>${esc(c)}</option>`).join('');
+  $('#mstats').innerHTML = `<div class="kv"><div><b>${all.length}</b><span>Items</span></div><div><b>${sortedCats().length}</b><span>Categories</span></div><div><b>${all.length - off}</b><span>Available</span></div><div><b>${off}</b><span>Switched off</span></div></div>`;
+  const list = menuList(), shown = list.slice(0, S.mlimit);
+  [...S.sel].forEach(id => { if (!S.items[id]) S.sel.delete(id); });
+  $('#mbulk').innerHTML = S.sel.size ? `<div class="bulk">${S.sel.size} selected <button class="btn sm" data-act="bulkon">Turn ON</button><button class="btn sm" data-act="bulkoff">Turn OFF</button><button class="btn sm" data-act="bulkmove">Move to category…</button><button class="btn sm dan" data-act="bulkdel">Delete</button><button class="btn sm ghost" data-act="selnone">Clear</button></div>` : '';
+  $('#mtable').innerHTML = list.length ? `<div class="tw"><table><thead><tr><th><input type="checkbox" data-act="selall" ${shown.length && shown.every(i => S.sel.has(i.id)) ? 'checked' : ''}></th><th>Item name</th><th>Category</th><th>Unit</th><th>Order type</th><th>Price</th><th>Available</th><th></th></tr></thead><tbody>
+  ${shown.map(i => `<tr><td><input type="checkbox" data-act="sel" data-id="${i.id}" ${S.sel.has(i.id)?'checked':''}></td><td class="n">${esc(i.name)}</td><td>${esc(i.cat)}</td><td>${esc(i.unit)}</td><td>${esc(typeLabelOf(i))}${i.ot ? ' •' : ''}</td><td>${i.price != null && i.price !== '' ? '₹' + esc(i.price) : '<span style="color:#bbb">—</span>'}</td>
+  <td><label class="sw"><input type="checkbox" data-act="toggle" data-id="${i.id}" ${i.on?'checked':''}><i></i></label></td><td class="r"><button class="btn sm" data-act="edit" data-id="${i.id}">Edit</button> <button class="btn sm dan" data-act="del" data-id="${i.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>
+  ${list.length > shown.length ? `<p style="text-align:center"><button class="btn" data-act="more">Show more (${list.length - shown.length} remaining)</button></p>` : ''}` : `<div class="empty" style="box-shadow:none"><b>No items</b>${all.length ? 'Nothing matches your filter.' : 'Import a CSV or add your first item.'}</div>`;
+}
 
-    function intervalsOverlap(first, second) {
-      const firstSegments = getSegments(first.start, first.end);
-      const secondSegments = getSegments(second.start, second.end);
-      return firstSegments.some(a =>
-        secondSegments.some(b => Math.max(a[0], b[0]) < Math.min(a[1], b[1]))
-      );
-    }
+/* ---------- USERS VIEW ---------- */
+function drawUsers(m){
+  const rows = [...S.users].sort((a,b) => a.name.localeCompare(b.name));
+  m.innerHTML = `<div class="panel"><div class="tools"><div class="grow"><h3 style="margin:0">Users &amp; permissions</h3></div><button class="btn pri" data-act="useradd">+ Add user</button></div>
+  <p style="margin:0 0 12px;color:var(--mute);font-size:14px"><b>Admin</b>: everything. <b>Manager</b>: order + manage menu &amp; categories. <b>User</b>: browse, order and generate CSV only.</p>
+  <div class="tw"><table><thead><tr><th>Name</th><th>${S.mode==='cloud'?'Login':'Username'}</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(u => `<tr><td class="n">${esc(u.name)}${u.id===S.user.id?' <span class="badge b-same">you</span>':''}</td><td>${esc(u.username)}</td><td>${esc(u.role)}</td><td>${u.active?'<span class="badge b-new">Active</span>':'<span class="badge b-dup">Disabled</span>'}</td>
+  <td class="r"><button class="btn sm" data-act="useredit" data-id="${u.id}">Edit</button> ${u.id!==S.user.id?`<button class="btn sm dan" data-act="userdel" data-id="${u.id}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
 
-    function showMessage(message, type = "error") {
-      messageElement.textContent = message;
-      messageElement.className = `message show ${type}`;
-    }
+/* ---------- ORDERS QUEUE (admin / manager) ---------- */
+function drawQueue(m){
+  const all = [...S.orders].sort((a,b) => b.at.localeCompare(a.at));
+  const pend = all.filter(o => o.status === 'pending'), done = all.filter(o => o.status !== 'pending');
+  const tbl = (rows, isPend) => rows.length ? `<div class="tw"><table><thead><tr><th>Placed</th><th>By</th><th>Type</th><th>Items</th>${isPend ? '' : '<th>Processed</th>'}<th></th></tr></thead><tbody>${rows.map(o => `<tr><td>${esc(fmtDT(o.at))}</td><td class="n">${esc(o.userName)}</td><td>${esc(orderTypeLabel(o))}</td><td>${o.lines.length}</td>${isPend ? '' : `<td>${o.processedBy ? esc(o.processedBy) + (o.processedAt ? ' · ' + esc(fmtDT(o.processedAt)) : '') : '—'}</td>`}<td class="r"><button class="btn sm ${isPend ? 'pri' : ''}" data-act="qopen" data-id="${o.id}">${isPend ? 'Review &amp; download' : 'Download again'}</button> <button class="btn sm dan" data-act="hdel" data-id="${o.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="empty" style="box-shadow:none"><b>${isPend ? 'No pending orders' : 'Nothing processed yet'}</b>${isPend ? 'Orders placed by users appear here instantly.' : ''}</div>`;
+  m.innerHTML = `<div class="panel"><h3>Pending orders ${pend.length ? `<span class="badge b-upd">${pend.length}</span>` : ''}</h3><p>Review an order, then download its CSV — that marks it as processed.${S.mode === 'local' ? ' (Local mode: only orders placed in this browser are listed.)' : ''}</p>${tbl(pend, true)}</div>
+  <div class="panel"><h3>Recently processed</h3>${tbl(done, false)}${moreBtn()}</div>`;
+}
 
-    function hideMessage() {
-      messageElement.textContent = "";
-      messageElement.className = "message";
-    }
+/* ---------- HISTORY VIEW ---------- */
+function drawHistory(m){
+  const mgr = canManage();
+  const list = [...S.orders].filter(o => mgr || o.uid === S.user.id).sort((a,b) => b.at.localeCompare(a.at));
+  const stat = o => o.status === 'pending' ? '<span class="badge b-upd">Pending</span>' : '<span class="badge b-new">Processed</span>';
+  m.innerHTML = `<div class="panel"><h3>Order history</h3><p>${mgr ? 'All orders' : 'Orders you placed'}${S.mode==='local'?' on this device':''}. ${mgr ? 'Re-download, reload into the cart, or delete.' : 'See their status or reorder them.'}</p>
+  ${list.length ? `<div class="tw"><table><thead><tr><th>Date</th>${mgr?'<th>By</th>':''}<th>Type</th><th>File</th><th>Items</th><th>Status</th><th></th></tr></thead><tbody>${list.map(o => `<tr><td>${esc(fmtDT(o.at))}</td>${mgr?`<td>${esc(o.userName)}</td>`:''}<td>${esc(orderTypeLabel(o))}</td><td class="n">${esc(o.filename)}</td><td>${o.lines.length}</td><td>${stat(o)}</td>
+  <td class="r"><button class="btn sm" data-act="hview" data-id="${o.id}">${mgr ? 'View / download' : 'View'}</button> <button class="btn sm" data-act="hload" data-id="${o.id}">Reorder</button>${(mgr || o.status === 'pending') ? ` <button class="btn sm dan" data-act="hdel" data-id="${o.id}">Delete</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty" style="box-shadow:none"><b>No orders yet</b>${mgr ? 'Generated and placed orders will be listed here.' : 'Orders you place will be listed here.'}</div>`}${moreBtn()}</div>`;
+}
 
-    function addActivity(event) {
-      event.preventDefault();
-      hideMessage();
+/* ---------- SETTINGS VIEW ---------- */
+function otPanel(){
+  const counts = catCounts(), cats = sortedCats(), cnt = t => Object.values(S.items).filter(i => inType(i, t)).length;
+  return `<div class="panel"><h3>Order types</h3><p>Create the order types users choose after login, then tick which categories each one shows. This only filters the ordering screen — the CSV format is never affected. A single item can override its category in Menu → Edit.</p>
+  <div class="tools"><input class="in grow" id="newtype" placeholder="New order type name (e.g. Bar)" maxlength="30"><button class="btn pri" data-act="typeadd">+ Add order type</button></div>
+  <div class="tw" style="margin-bottom:16px"><table><thead><tr><th>Order type</th><th>Items shown</th><th></th></tr></thead><tbody>${S.types.map(t => `<tr><td class="n">${typeIcon(t.id)} ${esc(t.name)}</td><td>${cnt(t.id)}</td><td class="r"><button class="btn sm" data-act="typeren" data-id="${esc(t.id)}">Rename</button> <button class="btn sm dan" data-act="typedel" data-id="${esc(t.id)}">Delete</button></td></tr>`).join('')}</tbody></table></div>
+  <h4 style="margin:4px 0 8px">Categories shown in each order type</h4>
+  <div class="tw"><table><thead><tr><th>Category</th><th>Items</th>${S.types.map(t => `<th style="text-align:center">${esc(t.name)}</th>`).join('')}</tr></thead><tbody>${cats.map(c => { const sel = catTypes(c); return `<tr><td class="n">${esc(c)}</td><td>${counts[c] || 0}</td>${S.types.map(t => `<td style="text-align:center"><input type="checkbox" data-am="${esc(c)}" data-t="${esc(t.id)}" ${sel.includes(t.id) ? 'checked' : ''} style="accent-color:var(--red);width:18px;height:18px"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+  <div style="margin-top:10px"><button class="btn" data-act="tmreset">Reset category allocation to defaults</button> <span class="hint">(Bakery = BAKERY PRODUCTS, Base Kitchen = everything else)</span></div></div>`;
+}
+function drawSettings(m){
+  m.innerHTML = `<div class="panel"><h3>Storage</h3><p>Currently using <b>${S.mode==='cloud'?'Firebase cloud sync (Auth + Firestore)':'this browser’s local storage'}</b>.</p>
+  ${S.mode==='local' ? `<div class="hint" style="margin-bottom:12px">Local data lives only in this browser. Use Backup regularly. Local logins are for convenience and are <b>not</b> a security boundary — use Firebase mode for real access control.</div><button class="btn" data-act="gocloud">Switch to Firebase…</button>` : `<div class="hint" style="margin-bottom:12px">Project: <b>${esc(Cloud.cfg?.projectId||'')}</b></div>${FIREBASE_CONFIG?'':'<button class="btn" data-act="golocal">Switch to local storage</button>'}`}</div>
+  ${otPanel()}
+  <div class="panel"><h3>Backup &amp; restore</h3><p>Download a JSON backup of the menu, categories, orders${S.mode==='local'?' and users':''}. Restore on any device or into a new Firebase project.</p>
+  <div class="tools"><button class="btn pri" data-act="backup">⬇ Download backup</button><button class="btn" data-act="restore">⬆ Restore from backup…</button><input type="file" id="restorefile" accept=".json,application/json" class="hide"></div></div>
+  <div class="panel"><h3>Firestore security rules</h3><p>Publish these in Firebase console → Firestore → Rules (also saved as <code>firestore.rules</code>). They enforce roles on the server, not just in this page.</p>
+  <button class="btn" data-act="copyrules">Copy rules</button><pre class="code">${esc(RULES)}</pre></div>
+  ${S.mode==='local' ? `<div class="panel"><h3>Danger zone</h3><p>Erase everything stored by this tool in this browser.</p><button class="btn dan" data-act="wipe">Erase all local data</button></div>` : ''}`;
+}
 
-      const name = nameInput.value.trim();
-      const start = startInput.value;
-      const end = endInput.value;
+/* =====================================================================
+   ACTIONS
+   ===================================================================== */
+async function logout(){ if (S.user) await B?.logout?.(); S.user = null; S.cart = {}; S.otype = null; S.skip = false; try { sessionStorage.removeItem('od_otype'); } catch(_) {} $('#newbanner')?.remove(); S.view = 'order'; S.q = ''; S.cat = 'ALL'; stopSync(); closeModal(); renderAll(); }
 
-      if (!name || !start || !end) {
-        showMessage("Please enter an activity name, start time, and end time.");
-        return;
-      }
-      if (start === end) {
-        showMessage("Start and end times cannot be the same. Please choose a valid time range.");
-        return;
-      }
+function openItemModal(id){
+  const it = id ? S.items[id] : null;
+  const units = [...new Set(Object.values(S.items).map(i => i.unit))].sort();
+  let img = it?.img || '';
+  modal({ title: it ? 'Edit item' : 'Add item', body: `<form id="iform"><label class="f">Item name</label><input class="in" name="name" value="${esc(it?.name ?? '')}" required>
+    <div class="row2"><div><label class="f">Category</label><input class="in" name="cat" list="catlist" value="${esc(it?.cat ?? (S.mcat || ''))}" required><datalist id="catlist">${sortedCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+    <div><label class="f">Unit</label><input class="in" name="unit" list="unitlist" value="${esc(it?.unit ?? '')}" required><datalist id="unitlist">${units.map(u => `<option value="${esc(u)}">`).join('')}</datalist></div></div>
+    <label class="f">Order types</label><label class="radio" style="margin-top:0"><input type="checkbox" name="otauto" ${it?.ot ? '' : 'checked'}><span><b>Follow the category setting</b><small>Recommended. Untick to pick order types for this item only.</small></span></label>
+    <div id="otlist" class="${it?.ot ? '' : 'hide'}" style="margin:4px 2px 0">${S.types.map(t => `<label style="display:flex;gap:8px;align-items:center;margin:7px 0"><input type="checkbox" name="ots" value="${esc(t.id)}" ${it?.ot && itemTypes(it).includes(t.id) ? 'checked' : ''} style="accent-color:var(--red)"> ${esc(t.name)}</label>`).join('')}</div>
+    <div class="row2"><div><label class="f">Price (optional, ₹)</label><input class="in" name="price" type="number" min="0" step="any" value="${esc(it?.price ?? '')}"><div class="hint">Shown in the app only — never written to the CSV.</div></div>
+    <div><label class="f">Status</label><label style="display:flex;gap:10px;align-items:center;padding:10px 0"><span class="sw"><input type="checkbox" name="on" ${it?.on === false ? '' : 'checked'}><i></i></span> Available to order</label></div></div>
+    <label class="f">Image (optional)</label><div style="display:flex;gap:12px;align-items:center"><div class="imgprev" id="iprev">${img ? `<img src="${esc(img)}" alt="">` : '🍽️'}</div><div style="flex:1"><input class="in" name="imgurl" placeholder="https://… image link" value="${img.startsWith('data:') ? '' : esc(img)}"><div style="margin-top:6px;display:flex;gap:8px;align-items:center"><input type="file" id="ifile" accept="image/*" class="hide"><button class="btn sm ${S.mode === 'cloud' ? 'hide' : ''}" type="button" id="ibtn">Upload photo</button><button class="btn sm ghost" type="button" id="iclr">Remove</button></div></div></div>
+    <div class="err" id="ierr"></div></form>`,
+    actions: [{ label:'Cancel' }, { label: it ? 'Save changes' : 'Add item', cls:'pri', keep:true, fn: async () => {
+      const f = new FormData($('#iform')); const err = m => { $('#ierr').textContent = m; return false; };
+      let name = String(f.get('name')).trim(), cat = canonCat(String(f.get('cat'))), unit = String(f.get('unit')).trim();
+      if (!name || !cat || !unit) return err('Name, category and unit are required.');
+      if (it && norm(name) === norm(it.name)) name = it.name;                // keep original spacing if unchanged
+      const nid = itemId(name); if (S.items[nid] && nid !== it?.id) return err(`“${S.items[nid].name.trim()}” already exists in ${S.items[nid].cat}. Duplicate items are not allowed.`);
+      const url = String(f.get('imgurl') || '').trim(); const finalImg = img.startsWith('data:') ? img : url;
+      if (finalImg && !/^(https?:|data:image\/)/i.test(finalImg)) return err('Image link must start with http:// or https://');
+      const ot = f.get('otauto') ? '' : f.getAll('ots').join(',');
+      if (!f.get('otauto') && !ot) return err('Pick at least one order type, or choose “Follow the category setting”.');
+      const price = f.get('price') === '' ? null : Number(f.get('price'));
+      const item = newItem({ name, cat, unit, price, img:finalImg, on:!!f.get('on'), ord: it?.ord, ot });
+      await run(async () => { await commitMenu({ put:[item], del: it && it.id !== nid ? [it.id] : [], catsAdd:[cat] }); if (it && it.id !== nid && S.cart[it.id]) { S.cart[nid] = S.cart[it.id]; delete S.cart[it.id]; saveCart(); } });
+      closeModal(); toast('Item saved', 'ok'); renderView();
+    } }],
+    onOpen: () => {
+      $('#iform').otauto.onchange = e => $('#otlist').classList.toggle('hide', e.target.checked);
+      $('#ibtn').onclick = () => $('#ifile').click();
+      $('#iclr').onclick = () => { img = ''; $('#iform').imgurl.value = ''; $('#iprev').textContent = '🍽️'; };
+      $('#ifile').onchange = async e => { try { img = await fileToThumb(e.target.files[0]); $('#iprev').innerHTML = `<img src="${img}" alt="">`; $('#iform').imgurl.value = ''; } catch(_) { toast('Could not read that image', 'err'); } };
+      $('#iform').imgurl.oninput = e => { img = e.target.value.trim(); $('#iprev').innerHTML = img ? `<img src="${esc(img)}" alt="">` : '🍽️'; };
+      $('#iform').onsubmit = e => { e.preventDefault(); $('.mf .pri').click(); };
+    } });
+}
+function fileToThumb(file, max = 240){
+  return new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .72)); }; im.src = r.result; }; r.readAsDataURL(file); });
+}
 
-      const newActivity = {
-        name,
-        start,
-        end,
-        hours: calculateDuration(start, end),
-        color: getColor(activities.length)
+function openCatsModal(){
+  const counts = catCounts();
+  modal({ title:'Categories', body: `<form id="cform" style="display:flex;gap:8px;margin:6px 0 12px"><input class="in" name="n" placeholder="New category name" required><button class="btn pri">Add</button></form>
+    <div class="tw"><table><tbody>${sortedCats().map(c => `<tr><td class="n">${esc(c)}</td><td>${counts[c] || 0} items</td><td class="r"><button class="btn sm" data-ren="${esc(c)}">Rename</button> <button class="btn sm dan" data-delc="${esc(c)}">Delete</button></td></tr>`).join('')}</tbody></table></div><div class="hint">Renaming a category updates all its items. Names are exported to the CSV exactly as written here.</div>`,
+    actions:[{ label:'Done' }],
+    onOpen: m => {
+      $('#cform').onsubmit = async e => { e.preventDefault(); const n = String($('#cform').n.value).trim(); if (!n) return; if (sortedCats().some(c => norm(c) === norm(n))) return toast('Category already exists', 'err'); await run(() => commitMenu({ catsAdd:[n] })); openCatsModal(); renderView(); };
+      m.onclick = async e => {
+        const r = e.target.closest('[data-ren]'), d = e.target.closest('[data-delc]');
+        if (r) { const old = r.dataset.ren; const nn = prompt('Rename category', old); if (nn == null) return; const n = nn.trim(); if (!n || n === old) return;
+          if (sortedCats().some(c => norm(c) === norm(n) && norm(c) !== norm(old))) return toast('A category with that name already exists. Use “Move to category” on the Menu tab to merge.', 'err');
+          await run(async () => { const moved = Object.values(S.items).filter(i => i.cat === old).map(i => ({ ...i, cat:n })); await commitMenu({ put:moved, catsAdd:[n], catsDel:[old] }); }); if (S.mcat === old) S.mcat = n; if (S.cat === old) S.cat = n; openCatsModal(); renderView(); }
+        if (d) { const c = d.dataset.delc, n = counts[c] || 0;
+          if (n && !confirm(`Delete “${c}” and its ${n} item(s)? This cannot be undone.`)) return;
+          await run(async () => { const ids = Object.values(S.items).filter(i => i.cat === c).map(i => i.id); ids.forEach(id => delete S.cart[id]); saveCart(); await commitMenu({ del:ids, catsDel:[c] }); }); if (S.mcat === c) S.mcat = ''; if (S.cat === c) S.cat = 'ALL'; openCatsModal(); renderView(); }
       };
+    } });
+}
 
-      const currentTotal = getTotalHours();
-      if (currentTotal + newActivity.hours > 24 + 1e-9) {
-        const remaining = Math.max(0, 24 - currentTotal);
-        showMessage(`This activity would exceed 24 hours. You have ${formatHours(remaining)} hours remaining.`);
-        return;
-      }
-
-      const overlappingActivity = activities.find(item => intervalsOverlap(newActivity, item));
-      if (overlappingActivity) {
-        showMessage(`This time overlaps with "${overlappingActivity.name}". Please choose a different time range.`);
-        return;
-      }
-
-      activities.push(newActivity);
-      sortActivities();
-      saveActivities();
-      render();
-      nameInput.value = "";
-      nameInput.focus();
-      showMessage(`"${name}" added successfully.`, "success");
-    }
-
-    function sortActivities() {
-      activities.sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
-    }
-
-    function getTotalHours() {
-      return activities.reduce((sum, item) => sum + item.hours, 0);
-    }
-
-    function removeActivity(index) {
-      const removed = activities[index];
-      if (!removed) return;
-      activities.splice(index, 1);
-      saveActivities();
-      render();
-      showMessage(`"${removed.name}" removed.`, "success");
-    }
-
-    function resetAll() {
-      if (activities.length === 0) {
-        showMessage("There are no activities to reset.", "success");
-        return;
-      }
-      if (!window.confirm("Reset the entire schedule? This will delete all saved activities.")) return;
-      activities = [];
-      saveActivities();
-      render();
-      hideMessage();
-    }
-
-    function renderList() {
-      listElement.replaceChildren();
-
-      if (activities.length === 0) {
-        const empty = document.createElement("li");
-        empty.className = "empty-msg";
-        empty.textContent = "No activities added yet. Add your first activity above.";
-        listElement.appendChild(empty);
-        return;
-      }
-
-      activities.forEach((item, index) => {
-        const li = document.createElement("li");
-        li.className = "activity-item";
-
-        const main = document.createElement("div");
-        main.className = "activity-main";
-
-        const dot = document.createElement("span");
-        dot.className = "color-dot";
-        dot.style.backgroundColor = item.color;
-        dot.setAttribute("aria-hidden", "true");
-
-        const copy = document.createElement("div");
-        copy.className = "activity-copy";
-
-        const activityName = document.createElement("span");
-        activityName.className = "activity-name";
-        activityName.textContent = item.name;
-
-        const time = document.createElement("span");
-        time.className = "activity-time";
-        time.textContent = `${formatTime12Hour(item.start)} – ${formatTime12Hour(item.end)}`;
-
-        const duration = document.createElement("span");
-        duration.className = "activity-duration";
-        duration.textContent = `· ${formatHours(item.hours)} hrs`;
-
-        time.appendChild(duration);
-        copy.append(activityName, time);
-        main.append(dot, copy);
-
-        const deleteButton = document.createElement("button");
-        deleteButton.type = "button";
-        deleteButton.className = "delete-btn";
-        deleteButton.textContent = "Delete";
-        deleteButton.setAttribute("aria-label", `Delete ${item.name}`);
-        deleteButton.addEventListener("click", () => removeActivity(index));
-
-        li.append(main, deleteButton);
-        listElement.appendChild(li);
+/* ---------- CSV import ---------- */
+function analyzeCSV(text){
+  const rows = parseCSV(text), out = { error:'', rows:[], counts:{ new:0, upd:0, same:0, dup:0, bad:0 }, hasQty:false };
+  if (!rows.length) { out.error = 'The file is empty.'; return out; }
+  const head = rows[0].map(h => h.replace(/^﻿/, ''));
+  if (head.length !== CSV_HEADER.length || head.some((h, i) => h !== CSV_HEADER[i])) { out.error = `Header mismatch. Expected exactly: ${CSV_HEADER.join(', ')}. Found: ${head.join(', ')}`; return out; }
+  const seen = new Set(); let ord = nextOrd();
+  rows.slice(1).forEach((r, n) => {
+    const [cat, name, unit, qty = '', cmt = ''] = r; const line = n + 2;
+    if (r.length > 5 || !String(cat).trim() || !String(name).trim() || !String(unit).trim()) { out.counts.bad++; out.rows.push({ st:'bad', line, cat, name, unit, why:'Missing category / item / unit' }); return; }
+    const id = itemId(name);
+    if (seen.has(id)) { out.counts.dup++; out.rows.push({ st:'dup', line, cat, name, unit, why:'Duplicate in file — skipped' }); return; }
+    seen.add(id);
+    const ex = S.items[id]; const q = parseFloat(qty); if (q > 0) out.hasQty = true;
+    const row = { line, id, cat:cat.trim() === cat ? cat : cat, name, unit, qty:q > 0 ? q : 0, cmt };
+    if (!ex) { row.st = 'new'; out.counts.new++; }
+    else { const ch = []; if (ex.cat !== cat) ch.push('category'); if (ex.unit !== unit) ch.push('unit'); if (ex.name !== name) ch.push('name'); if (ch.length) { row.st = 'upd'; row.why = 'changes ' + ch.join(', '); out.counts.upd++; } else { row.st = 'same'; out.counts.same++; } }
+    out.rows.push(row);
+  });
+  return out;
+}
+function openImportModal(text = '', label = ''){
+  const body = () => `<p style="margin:4px 0 0;color:var(--mute);font-size:14px">Upload a CSV with the exact columns <b>${CSV_HEADER.join(', ')}</b>.</p>
+    <div class="drop" id="drop">Drop a .csv file here or <button class="btn sm" id="pick">Choose file</button><input type="file" id="cfile" accept=".csv,text/csv,text/plain" class="hide"></div>
+    <div style="margin-top:12px"><b style="font-size:13px">Or start from your sample files:</b><div class="tools" style="margin:6px 0 0">${SEEDS.map((s, i) => `<button class="btn sm" data-seed="${i}">${esc(s.name)} · ${s.count} items</button>`).join('')}</div></div>`;
+  modal({ title:'Import menu from CSV', body:body(), wide:true, onOpen: m => wireImport(m) });
+  if (text) showImportPreview(text, label);
+}
+function wireImport(m){
+  const pick = () => $('#cfile').click(); $('#pick').onclick = pick;
+  $('#cfile').onchange = async e => { const f = e.target.files[0]; if (f) showImportPreview(await f.text(), f.name); };
+  const d = $('#drop'); d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
+  d.ondrop = async e => { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) showImportPreview(await f.text(), f.name); };
+  $$('[data-seed]', m).forEach(b => b.onclick = () => { const s = SEEDS[+b.dataset.seed]; showImportPreview(s.text, s.name); });
+}
+function showImportPreview(text, label){
+  const a = analyzeCSV(text);
+  if (a.error) { toast(a.error, 'err'); return; }
+  const c = a.counts, empty = !Object.keys(S.items).length;
+  modal({ title:'Import preview — ' + label, wide:true, body:`<div class="kv"><div><b>${c.new}</b><span>New items</span></div><div><b>${c.upd}</b><span>Will update</span></div><div><b>${c.same}</b><span>Unchanged</span></div><div><b>${c.dup + c.bad}</b><span>Skipped</span></div></div>
+    <label class="radio"><input type="radio" name="mode" value="merge" checked><span><b>Add new &amp; update existing</b><small>Existing items keep their price, photo and ON/OFF status. Nothing is deleted.</small></span></label>
+    <label class="radio"><input type="radio" name="mode" value="merge_off"><span><b>Add/update, and switch OFF items missing from this file</b><small>Keeps history and prices; hides everything not in the file.</small></span></label>
+    <label class="radio"><input type="radio" name="mode" value="replace" ${empty?'':''}><span><b>Replace entire menu</b><small>Items not in this file are permanently removed.</small></span></label>
+    ${a.hasQty ? `<label style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="loadq" style="accent-color:var(--red)"> Also load the Quantity / Comment values from the file into my order</label>` : ''}
+    <div class="tw" style="margin-top:14px;max-height:300px;overflow:auto"><table><thead><tr><th>Line</th><th>Result</th><th>Category</th><th>Item</th><th>Unit</th></tr></thead><tbody>${a.rows.filter(r => r.st !== 'same').slice(0, 300).map(r => `<tr><td>${r.line}</td><td><span class="badge b-${r.st==='bad'?'dup':r.st}">${r.st==='bad'?'invalid':r.st==='upd'?'update':r.st}</span> <small>${esc(r.why||'')}</small></td><td>${esc(r.cat)}</td><td>${esc(r.name)}</td><td>${esc(r.unit)}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--mute)">No changes — menu already matches this file.</td></tr>'}</tbody></table></div>${a.rows.filter(r => r.st !== 'same').length > 300 ? '<div class="hint">Showing first 300 changes.</div>' : ''}`,
+    actions:[{ label:'Back', fn:() => { openImportModal(); return false; }, keep:true }, { label:`Import ${c.new + c.upd} item${c.new + c.upd === 1 ? '' : 's'}`, cls:'pri', keep:true, fn: async () => {
+      const mode = $('input[name=mode]:checked').value, loadq = $('#loadq')?.checked;
+      if (mode === 'replace' && !await confirmBoxInline(`Replace the whole menu? ${Math.max(0, Object.keys(S.items).length - a.rows.filter(r => r.st !== 'bad' && r.st !== 'dup').length)} or more existing items not in this file will be deleted.`)) return false;
+      await run(async () => {
+        let ord = nextOrd(); const put = [], del = [], catsAdd = [], fileIds = new Set();
+        if (mode === 'replace') { ord = 1; }
+        a.rows.forEach(r => { if (r.st === 'bad' || r.st === 'dup') return; fileIds.add(r.id); const ex = S.items[r.id];
+          const it = ex && mode !== 'replace' ? { ...ex, cat:r.cat, name:r.name, unit:r.unit, on: mode === 'merge_off' ? true : ex.on } : newItem({ name:r.name, cat:r.cat, unit:r.unit, ord: ex && mode === 'replace' ? undefined : undefined });
+          if (mode === 'replace') { it.ord = ord++; if (ex) { it.price = ex.price; it.img = ex.img; it.on = ex.on; } } else if (!ex) it.ord = ord++;
+          if (!ex || r.st === 'upd' || mode === 'replace' || (mode === 'merge_off' && !ex.on)) put.push(it); catsAdd.push(r.cat); });
+        if (mode === 'merge_off') Object.values(S.items).forEach(i => { if (!fileIds.has(i.id) && i.on) put.push({ ...i, on:false }); });
+        if (mode === 'replace') { Object.keys(S.items).forEach(id => { if (!fileIds.has(id)) del.push(id); }); }
+        const catsDel = mode === 'replace' ? S.cats.filter(c => !catsAdd.some(x => norm(x) === norm(c))) : [];
+        // de-dup 'put' by id (last wins)
+        const pm = new Map(put.map(p => [p.id, p]));
+        await commitMenu({ put:[...pm.values()], del, catsAdd:[...new Set(catsAdd)], catsDel });
+        if (loadq) { a.rows.forEach(r => { if (r.qty > 0 && S.items[r.id]?.on && S.otype && inType(S.items[r.id], S.otype)) S.cart[r.id] = { q:r.qty, c:r.cmt || '' }; }); saveCart(); }
       });
-    }
+      closeModal(); S.sel.clear(); toast(`Menu updated: ${c.new} new, ${c.upd} updated`, 'ok'); renderView();
+    } }] });
+}
+function confirmBoxInline(msg){ return Promise.resolve(window.confirm(msg)); }
 
-    function renderStatus() {
-      const total = getTotalHours();
-      const remaining = Math.max(0, 24 - total);
-      totalElement.textContent = formatHours(total);
-      remainingElement.textContent = formatHours(remaining);
-      statusBar.classList.toggle("complete", Math.abs(remaining) < 1e-9);
-      statusBar.classList.remove("over-limit");
-    }
-
-    function renderLegend(chartData) {
-      legendElement.replaceChildren();
-      chartData.forEach(item => {
-        const row = document.createElement("div");
-        row.className = "legend-item";
-
-        const swatch = document.createElement("span");
-        swatch.className = "legend-swatch";
-        swatch.style.backgroundColor = item.color;
-
-        const name = document.createElement("span");
-        name.className = "legend-name";
-        name.textContent = item.name;
-        name.title = item.name;
-
-        const value = document.createElement("span");
-        value.className = "legend-value";
-        value.textContent = `${Math.round((item.hours / 24) * 100)}%`;
-
-        row.append(swatch, name, value);
-        legendElement.appendChild(row);
+/* ---------- Order preview / place / CSV download ---------- */
+async function markProcessed(o){ o.status = 'processed'; o.processedBy = S.user.name; o.processedAt = new Date().toISOString(); await B.putOrder(o); }
+function openPreview(lines, { kind, order = null } = {}){
+  // kind: direct (manager downloads now) | place (user submits) | process (manager, from queue) | view (manager history) | viewonly (user history)
+  kind = kind || (canManage() ? 'direct' : 'place');
+  const type = order ? order.type : S.otype;
+  const fname = order?.filename || orderFilename(type);
+  const text = linesToCSV(lines);
+  const csvOk = kind !== 'place' && kind !== 'viewonly';
+  const off = lines.filter(l => S.items[l.id] && !S.items[l.id].on);
+  const title = { place:'Review your order', viewonly:'Order details', direct:'CSV preview', process:'Review order & download CSV', view:'CSV preview' }[kind];
+  const actions = [{ label: kind === 'place' ? 'Cancel' : 'Close' }];
+  if (kind === 'place') actions.push({ label:'Place order', cls:'pri', keep:true, fn: async () => {
+    const o = { id:orderId(), uid:S.user.id, userName:S.user.name, at:new Date().toISOString(), type:S.otype, typeName:typeName(S.otype), filename:orderFilename(S.otype), status:'pending', lines:lines.map(l => ({ id:l.id, cat:l.cat, name:l.name, unit:l.unit, q:l.q, c:l.c })) };
+    let ok = false;
+    await run(async () => { S.orders.push(o); try { await B.putOrder(o); ok = true; } catch(e){ S.orders = S.orders.filter(x => x.id !== o.id); throw e; } });
+    if (!ok) return false;
+    S.cart = {}; saveCart(); closeModal(); toast('Order placed — sent to the manager', 'ok'); renderView(); } });
+  if (csvOk) {
+    actions.push({ label:'Copy CSV', keep:true, fn: async () => { try { await navigator.clipboard.writeText(text); toast('Copied', 'ok'); } catch(_) { toast('Copy not available here', 'err'); } return false; } });
+    actions.push({ label: kind === 'process' && order.status !== 'pending' ? '⬇ Download again' : '⬇ Download CSV', cls:'pri', keep:true, fn: async () => {
+      let name = ($('#fname').value.trim() || fname).replace(/[\\/:*?"<>|]+/g, '_'); if (!/\.csv$/i.test(name)) name += '.csv';
+      download(name, text);
+      await run(async () => {
+        if (kind === 'direct') { const now = new Date().toISOString(), o = { id:orderId(), uid:S.user.id, userName:S.user.name, at:now, type:S.otype, typeName:typeName(S.otype), filename:name, status:'processed', processedBy:S.user.name, processedAt:now, lines:lines.map(l => ({ id:l.id, cat:l.cat, name:l.name, unit:l.unit, q:l.q, c:l.c })) };
+          S.orders.push(o); await B.putOrder(o); if ($('#clr')?.checked) { S.cart = {}; saveCart(); } }
+        else if (kind === 'process' && order.status === 'pending') await markProcessed(order);
       });
-    }
+      closeModal(); toast('CSV downloaded', 'ok'); renderView(); } });
+  }
+  modal({ title, wide:true, body:`<div class="kv"><div><b>${lines.length}</b><span>Items</span></div><div><b>${esc((order ? orderTypeLabel(order) : (typeName(type) || '—')))}</b><span>Order type</span></div>${order ? `<div><b style="font-size:16px">${esc(order.userName)}</b><span>${esc(fmtDT(order.at))}</span></div>` : ''}</div>
+    ${off.length ? `<div class="err" style="margin:0 0 8px">${off.length} item(s) are currently unavailable: ${esc(off.map(l => l.name.trim()).join(', '))}</div>` : ''}
+    <div class="tw" style="max-height:340px;overflow:auto"><table><thead><tr>${CSV_HEADER.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${linesToRows(lines).map(r => `<tr>${r.map((v, i) => `<td ${i===1?'class="n"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${csvOk ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Raw CSV text</summary><pre class="code">${esc(text)}</pre></details>
+    <label class="f">File name</label><input class="in" id="fname" value="${esc(fname)}">` : ''}
+    ${kind === 'direct' ? `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="clr" style="accent-color:var(--red)"> Clear my order after downloading</label>` : ''}
+    ${kind === 'place' ? '<div class="hint" style="margin-top:12px">Your order will be sent to the manager, who will process it.</div>' : ''}`, actions });
+}
+function newOrderAlert(o){
+  try { const C = window.AudioContext || window.webkitAudioContext, c = new C(), osc = c.createOscillator(), g = c.createGain(); osc.connect(g); g.connect(c.destination); osc.frequency.value = 880; g.gain.value = .08; osc.start(); setTimeout(() => { osc.stop(); c.close(); }, 250); } catch(_) {}
+  let el = $('#newbanner'); if (!el) { el = document.createElement('div'); el.id = 'newbanner'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="nb"><b>🔔 New ${esc(orderTypeLabel(o))} order</b><span>${esc(o.userName)} · ${o.lines.length} item${o.lines.length === 1 ? '' : 's'}</span><button class="btn pri sm" data-act="nbview">Review</button><button class="btn sm" data-act="nbclose" aria-label="Dismiss">×</button></div>`;
+}
 
-    function drawChart() {
-      const context = canvas.getContext("2d");
-      const cssWidth = Math.max(220, Math.min(canvas.parentElement.clientWidth, 360));
-      const pixelRatio = Math.max(1, window.devicePixelRatio || 1);
-      canvas.width = Math.round(cssWidth * pixelRatio);
-      canvas.height = Math.round(cssWidth * pixelRatio);
-      canvas.style.width = `${cssWidth}px`;
-      canvas.style.height = `${cssWidth}px`;
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+/* ---------- Users ---------- */
+function openUserModal(id){
+  const u = id ? S.users.find(x => x.id === id) : null, cloud = S.mode === 'cloud';
+  modal({ title: u ? 'Edit user' : 'Add user', body:`<form id="uform"><label class="f">Full name</label><input class="in" name="name" value="${esc(u?.name||'')}" required>
+    <label class="f">${cloud?'Email or username':'Username'}</label><input class="in" name="username" value="${esc(u?.username||'')}" ${u?'disabled':'required'} autocapitalize="none" autocomplete="off">
+    ${u && cloud ? '' : `<label class="f">${u?'New password (leave empty to keep)':'Password (min 6)'}</label><input class="in" name="password" type="password" autocomplete="new-password" ${u?'':'required'} minlength="6">`}
+    <label class="f">Role</label><select class="sel" name="role"><option value="user">User — order &amp; CSV only</option><option value="manager">Manager — + menu management</option><option value="admin">Admin — full control</option></select>
+    ${u ? `<label style="display:flex;gap:10px;align-items:center;margin-top:14px"><span class="sw"><input type="checkbox" name="active" ${u.active?'checked':''}><i></i></span> Account active</label>` : ''}
+    ${u && cloud ? `<div class="hint" style="margin-top:12px">Password resets: <a href="#" id="rst">send a reset email</a> (works when the login is a real email address).</div>` : ''}<div class="err" id="uerr"></div></form>`,
+    actions:[{ label:'Cancel' }, { label: u ? 'Save' : 'Create user', cls:'pri', keep:true, fn: async () => {
+      const f = new FormData($('#uform')), err = m => { $('#uerr').textContent = m; return false; };
+      const role = f.get('role'); const admins = S.users.filter(x => x.role === 'admin' && x.active);
+      try {
+        if (!u) { await run(() => B.createUser({ name:String(f.get('name')), username:String(f.get('username')), password:String(f.get('password')), role })); if (S.mode === 'local') {} }
+        else {
+          const active = !!f.get('active'); if (u.role === 'admin' && (role !== 'admin' || !active) && admins.length <= 1) return err('There must be at least one active admin.');
+          if (u.id === S.user.id && (role !== 'admin' || !active)) return err('You cannot demote or disable your own account.');
+          const patch = { name:String(f.get('name')).trim() || u.name, role, active }; if (f.get('password')) patch.password = String(f.get('password'));
+          if (f.get('password') && String(f.get('password')).length < 6) return err('Password must be at least 6 characters.');
+          await run(() => B.updateUser(u.id, patch));
+        }
+      } catch(e){ return err(e.message); }
+      closeModal(); toast('User saved', 'ok'); renderView();
+    } }],
+    onOpen: m => { $('#uform').role.value = u?.role || 'user'; $('#uform').onsubmit = e => { e.preventDefault(); $('.mf .pri').click(); };
+      $('#rst')?.addEventListener('click', async e => { e.preventDefault(); try { await Cloud.resetEmail(u.username); toast('Reset email sent', 'ok'); } catch(x){ toast(x.message, 'err'); } }); } });
+}
 
-      const center = cssWidth / 2;
-      const radius = cssWidth * 0.43;
-      context.clearRect(0, 0, cssWidth, cssWidth);
+/* ---------- Backup / restore ---------- */
+function doBackup(){
+  const data = { app:'order-desk', version:1, at:new Date().toISOString(), mode:S.mode, csvHeader:CSV_HEADER, categories:sortedCats(), items:Object.values(S.items).sort((a,b) => (a.ord ?? 0) - (b.ord ?? 0)), orders:S.orders, orderTypes:{ types:S.types, alloc:S.alloc } };
+  if (S.mode === 'local') data.users = S.users;
+  download(`OrderDesk_backup_${stamp()}.json`, JSON.stringify(data, null, 1), 'application/json');
+  toast('Backup downloaded', 'ok');
+}
+async function doRestore(file){
+  let d; try { d = JSON.parse(await file.text()); } catch(_) { return toast('That file is not valid JSON', 'err'); }
+  if (d.app !== 'order-desk' || !Array.isArray(d.items)) return toast('Not an Order Desk backup file', 'err');
+  const hasUsers = S.mode === 'local' && Array.isArray(d.users) && d.users.length;
+  modal({ title:'Restore backup', body:`<p style="margin:4px 0">Backup from <b>${esc(fmtDT(d.at))}</b>: ${d.items.length} items, ${(d.categories||[]).length} categories, ${(d.orders||[]).length} orders${hasUsers ? `, ${d.users.length} users` : ''}.</p>
+    <label class="radio"><input type="radio" name="rm" value="merge" checked><span><b>Merge</b><small>Add/overwrite items from the backup, keep everything else.</small></span></label>
+    <label class="radio"><input type="radio" name="rm" value="replace"><span><b>Replace</b><small>Menu becomes exactly the backup. Items not in it are deleted.</small></span></label>
+    <label style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="rord" checked style="accent-color:var(--red)"> Restore order history</label>
+    ${hasUsers ? `<label style="display:flex;gap:8px;margin-top:8px;font-size:14px"><input type="checkbox" id="rusr" style="accent-color:var(--red)"> Restore users (replaces current users — you may be signed out)</label>` : ''}`,
+    actions:[{ label:'Cancel' }, { label:'Restore', cls:'pri', keep:true, fn: async () => {
+      const replace = $('input[name=rm]:checked').value === 'replace', withOrders = $('#rord').checked, withUsers = $('#rusr')?.checked;
+      await run(async () => {
+        const items = d.items.filter(i => i && i.name && i.cat && i.unit).map(i => newItem({ ...i, name:i.name, cat:i.cat, unit:i.unit, ord:i.ord }));
+        const ids = new Set(items.map(i => i.id)); const del = replace ? Object.keys(S.items).filter(id => !ids.has(id)) : [];
+        const cats = [...new Set([...(d.categories || []), ...items.map(i => i.cat)])];
+        const catsDel = replace ? S.cats.filter(c => !cats.some(x => norm(x) === norm(c))) : [];
+        await commitMenu({ put:items, del, catsAdd:cats, catsDel });
+        if (isAdmin() && (d.orderTypes || d.typeMap)) {
+          const cfg = d.orderTypes || { map:d.typeMap }, prev = { types:S.types, alloc:S.alloc };
+          applyTypeCfg(cfg);
+          if (!replace) { const have = new Set(S.types.map(t => t.id)); S.types = [...S.types, ...prev.types.filter(t => !have.has(t.id))]; S.alloc = { ...prev.alloc, ...S.alloc }; }
+          await B.putTypeMap(); }
+        if (withOrders && Array.isArray(d.orders)) { const have = new Set(S.orders.map(o => o.id)); for (const o of d.orders) if (!have.has(o.id)) { S.orders.push(o); if (S.mode === 'cloud') await B.putOrder({ ...o, uid:S.user.id }); } if (S.mode === 'local') store.set('od_orders', S.orders); }
+        if (withUsers) { S.users = d.users; store.set('od_users', S.users); if (!S.users.find(u => u.id === S.user.id)) { closeModal(); toast('Users restored — please sign in again', 'ok'); return logout(); } }
+      });
+      closeModal(); toast('Backup restored', 'ok'); renderView();
+    } }] });
+}
 
-      const total = getTotalHours();
-      const remaining = Math.max(0, 24 - total);
-      const chartData = activities.map(item => ({
-        name: item.name,
-        hours: item.hours,
-        color: item.color
-      }));
-      if (remaining > 1e-9) {
-        chartData.push({ name: "Unallocated", hours: remaining, color: UNALLOCATED_COLOR });
-      }
+/* =====================================================================
+   EVENT WIRING (delegated)
+   ===================================================================== */
+const ACT = {
+  'mclose': () => closeModal(),
+  'mclose-bg': (el, e) => { if (e.target === el) closeModal(); },
+  'mode-local': async () => { store.set('od_mode', 'local'); await boot(); },
+  'mode-cloud': () => { cloudCfgScreen(); },
+  'mode-reset': () => { if (FIREBASE_CONFIG) return; store.del('od_mode'); S.mode = null; S.user = null; B = null; stopSync(); renderAll(); },
+  settype: el => { if (!typeById(el.dataset.t)) return; S.otype = el.dataset.t; S.skip = false; try { sessionStorage.setItem('od_otype', S.otype); } catch(_) {} S.cat = 'ALL'; S.q = ''; S.view = 'order'; loadCart(); renderAll(); },
+  switchtype: () => { S.otype = null; S.skip = false; try { sessionStorage.removeItem('od_otype'); } catch(_) {} S.cart = {}; ACT.cartclose(); renderAll(); },
+  skiptype: () => { S.skip = true; S.view = 'queue'; renderAll(); },
+  qopen: el => { const o = S.orders.find(x => x.id === el.dataset.id); if (o) openPreview(o.lines.map(l => ({ ...l, on:S.items[l.id]?.on })), { kind:'process', order:o }); },
+  nbview: () => { $('#newbanner')?.remove(); S.view = 'queue'; if ($('#main')) { $('#main').innerHTML = ''; drawView(); } else { S.skip = true; renderAll(); } },
+  nbclose: () => $('#newbanner')?.remove(),
+  tmreset: async () => { S.alloc = {}; await run(() => B.putTypeMap()); toast('Defaults restored', 'ok'); renderView(); },
+  typeadd: async () => { const n = String($('#newtype').value).replace(/\s+/g, ' ').trim(); if (!n) return toast('Type a name for the new order type', 'err');
+    if (S.types.some(t => norm(t.name) === norm(n))) return toast('That order type already exists', 'err');
+    S.types.push({ id:'t' + uid(), name:n }); await run(() => B.putTypeMap()); toast('Order type added — now tick its categories below', 'ok'); renderView(); },
+  typeren: async el => { const t = typeById(el.dataset.id); if (!t) return; const nn = prompt('Rename order type', t.name); if (nn == null) return; const n = nn.replace(/\s+/g, ' ').trim();
+    if (!n || n === t.name) return; if (S.types.some(x => x.id !== t.id && norm(x.name) === norm(n))) return toast('That order type already exists', 'err');
+    t.name = n; await run(() => B.putTypeMap()); toast('Renamed', 'ok'); renderView(); },
+  typedel: async el => { const t = typeById(el.dataset.id); if (!t) return; if (S.types.length <= 1) return toast('Keep at least one order type', 'err');
+    if (!await confirmBox(`Delete the order type <b>${esc(t.name)}</b>? Items and past orders are not deleted; the type just disappears from the order screen.`, 'Delete')) return;
+    S.types = S.types.filter(x => x.id !== t.id); Object.keys(S.alloc).forEach(k => { S.alloc[k] = S.alloc[k].filter(id => id !== t.id); });
+    await run(() => B.putTypeMap()); toast('Order type deleted'); renderView(); },
+  nav: async el => { S.view = el.dataset.v; $('#main').innerHTML = ''; if (S.view === 'users' && S.mode === 'cloud') { try { await Cloud.loadUsers(); } catch(e){ toast(e.message, 'err'); } } drawView(); window.scrollTo(0, 0); },
+  moreorders: async () => { if (S.mode !== 'cloud') return; try { await Cloud.loadMore(); } catch(e){ toast(e.message, 'err'); } renderView(); },
+  migrate: async () => { if (!await confirmBox('Upgrade the menu storage now? Your items, categories and prices are copied into one document. The old copies are left untouched.', 'Upgrade', false)) return; await run(async () => { await Cloud.migrate(); toast('Menu upgraded', 'ok'); }); },
+  cat: el => { S.cat = el.dataset.c; drawCats(); drawList(); window.scrollTo({ top:0 }); },
+  add: el => setQty(el.dataset.id, stepFor(S.items[el.dataset.id].unit)),
+  inc: el => setQty(el.dataset.id, (S.cart[el.dataset.id]?.q || 0) + stepFor(S.items[el.dataset.id]?.unit)),
+  dec: el => setQty(el.dataset.id, (S.cart[el.dataset.id]?.q || 0) - stepFor(S.items[el.dataset.id]?.unit)),
+  rm: el => setQty(el.dataset.id, 0),
+  clearcart: async () => { if (await confirmBox('Remove all items from your order?', 'Clear order')) { S.cart = {}; saveCart(); refreshOrder(); } },
+  cartopen: () => { $('#cart').classList.add('open'); $('#scrim').classList.add('open'); },
+  cartclose: () => { $('#cart')?.classList.remove('open'); $('#scrim')?.classList.remove('open'); },
+  preview: () => { const lines = cartLines(); if (!lines.length) return toast('Your order is empty', 'err'); const bad = lines.filter(l => !S.items[l.id]?.on); if (bad.length) { toast(`${bad.length} unavailable item(s) were removed from the order`, 'err'); bad.forEach(l => delete S.cart[l.id]); saveCart(); refreshOrder(); const ok = cartLines(); if (!ok.length) return; return openPreview(ok); } $('#cart')?.classList.remove('open'); $('#scrim')?.classList.remove('open'); openPreview(lines); },
+  toggle: async el => { const it = S.items[el.dataset.id]; if (!it) return; const on = el.checked; await run(() => commitMenu({ put:[{ ...it, on }] })); if (!on && S.cart[it.id]) { delete S.cart[it.id]; saveCart(); } renderView(); },
+  logout: () => logout(),
+  import: () => openImportModal(),
+  newitem: () => openItemModal(),
+  edit: el => openItemModal(el.dataset.id),
+  del: async el => { const it = S.items[el.dataset.id]; if (it && await confirmBox(`Delete <b>${esc(it.name.trim())}</b> from the menu?`, 'Delete')) { await run(() => commitMenu({ del:[it.id] })); delete S.cart[it.id]; saveCart(); S.sel.delete(it.id); renderView(); toast('Item deleted'); } },
+  cats: () => openCatsModal(),
+  exportmenu: () => { const rows = Object.values(S.items).sort((a,b) => (a.ord ?? 0) - (b.ord ?? 0)).map(i => [i.cat, i.name, i.unit, '', '']); download(`Menu_${stamp()}.csv`, toCSV([CSV_HEADER, ...rows])); toast(`Exported ${rows.length} items in template format`, 'ok'); },
+  more: () => { S.mlimit += 200; drawMenu(); },
+  sel: el => { el.checked ? S.sel.add(el.dataset.id) : S.sel.delete(el.dataset.id); drawMenu(); },
+  selall: el => { const shown = menuList().slice(0, S.mlimit); shown.forEach(i => el.checked ? S.sel.add(i.id) : S.sel.delete(i.id)); drawMenu(); },
+  selnone: () => { S.sel.clear(); drawMenu(); },
+  bulkon: () => bulkToggle(true), bulkoff: () => bulkToggle(false),
+  bulkdel: async () => { if (await confirmBox(`Delete ${S.sel.size} selected item(s)?`, 'Delete')) { const ids = [...S.sel]; await run(() => commitMenu({ del:ids })); ids.forEach(id => delete S.cart[id]); saveCart(); S.sel.clear(); renderView(); toast('Deleted'); } },
+  bulkmove: () => { const cats = sortedCats(); modal({ title:`Move ${S.sel.size} item(s)`, body:`<label class="f">Target category</label><input class="in" id="mv" list="mvl" placeholder="Type or pick a category"><datalist id="mvl">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>`, actions:[{ label:'Cancel' }, { label:'Move', cls:'pri', fn: async () => { const c = canonCat($('#mv').value); if (!c) return false; await run(() => commitMenu({ put:[...S.sel].map(id => ({ ...S.items[id], cat:c })), catsAdd:[c] })); S.sel.clear(); renderView(); toast('Moved', 'ok'); } }] }); },
+  useradd: () => openUserModal(), useredit: el => openUserModal(el.dataset.id),
+  userdel: async el => { const u = S.users.find(x => x.id === el.dataset.id); if (!u) return; if (u.role === 'admin' && S.users.filter(x => x.role === 'admin' && x.active).length <= 1) return toast('Cannot delete the last admin', 'err'); if (await confirmBox(`Delete user <b>${esc(u.name)}</b>?${S.mode==='cloud'?' (Their sign-in is revoked; the Auth record can be removed in the Firebase console.)':''}`, 'Delete')) { await run(() => B.deleteUser(u.id)); S.users = S.users.filter(x => x.id !== u.id); renderView(); toast('User deleted'); } },
+  hview: el => { const o = S.orders.find(x => x.id === el.dataset.id); if (o) openPreview(o.lines.map(l => ({ ...l, on:S.items[l.id]?.on })), { kind: canManage() ? 'view' : 'viewonly', order:o }); },
+  hload: async el => { const o = S.orders.find(x => x.id === el.dataset.id); if (!o) return;
+    if (o.type && o.type !== S.otype && typeById(o.type)) { S.otype = o.type; S.skip = false; try { sessionStorage.setItem('od_otype', S.otype); } catch(_) {} loadCart(); }
+    if (!S.otype) return toast('Choose an order type first', 'err');
+    let n = 0, miss = 0; o.lines.forEach(l => { const it = S.items[l.id]; if (it?.on && inType(it, S.otype)) { S.cart[l.id] = { q:l.q, c:l.c || '' }; n++; } else miss++; }); saveCart(); S.view = 'order'; S.cat = '__CART'; $('#main').innerHTML = ''; drawView(); toast(`${n} item(s) loaded into your order` + (miss ? `, ${miss} no longer available` : ''), miss ? 'err' : 'ok'); },
+  hdel: async el => { if (await confirmBox('Delete this order from history?', 'Delete')) { const id = el.dataset.id; S.orders = S.orders.filter(o => o.id !== id); await run(() => S.mode === 'local' ? Local.putOrder() : Cloud.delOrder(id)); renderView(); } },
+  backup: () => doBackup(),
+  restore: () => $('#restorefile').click(),
+  copyrules: async () => { try { await navigator.clipboard.writeText(RULES); toast('Rules copied', 'ok'); } catch(_) { toast('Copy failed — select the text manually', 'err'); } },
+  gocloud: () => { S.user = null; B = null; S.mode = null; sessionStorage.removeItem('od_session'); cloudCfgScreen(); },
+  golocal: async () => { store.set('od_mode', 'local'); await logout(); await boot(); },
+  wipe: async () => { if (await confirmBox('Erase ALL local menu, users, orders and carts? This cannot be undone.', 'Erase everything')) { Object.keys(localStorage).filter(k => k.startsWith('od_') && k !== 'od_fbcfg').forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload(); } }
+};
+async function bulkToggle(on){ const put = [...S.sel].map(id => ({ ...S.items[id], on })); await run(() => commitMenu({ put })); if (!on) { put.forEach(i => delete S.cart[i.id]); saveCart(); } renderView(); toast(on ? 'Turned ON' : 'Turned OFF', 'ok'); }
 
-      if (chartData.length === 0) {
-        context.beginPath();
-        context.arc(center, center, radius, 0, Math.PI * 2);
-        context.fillStyle = UNALLOCATED_COLOR;
-        context.fill();
-      } else {
-        let angle = -Math.PI / 2;
-        chartData.forEach(item => {
-          const sliceAngle = (item.hours / 24) * Math.PI * 2;
-          const endAngle = angle + sliceAngle;
-          context.beginPath();
-          context.moveTo(center, center);
-          context.arc(center, center, radius, angle, endAngle);
-          context.closePath();
-          context.fillStyle = item.color;
-          context.fill();
-          context.strokeStyle = "#ffffff";
-          context.lineWidth = 2;
-          context.stroke();
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const fn = ACT[el.dataset.act]; if (!fn) return;
+  if (el.tagName === 'INPUT' && (el.type === 'checkbox')) return;         // handled on change
+  if (el.tagName === 'A') e.preventDefault();
+  fn(el, e);
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.matches('input[data-act]') && el.type === 'checkbox') return ACT[el.dataset.act]?.(el, e);
+  if (el.classList.contains('qin')) { const v = parseFloat(String(el.value).replace(',', '.')); const id = el.dataset.id; if (isNaN(v)) { el.value = fmtQty(S.cart[id]?.q || 0); return; } setQty(id, v); }
+  if (el.dataset.cm) { const id = el.dataset.cm; if (S.cart[id]) { S.cart[id].c = el.value.replace(/[\r\n]+/g, ' ').trim(); saveCart(); } }
+  if (el.dataset.am) { const c = el.dataset.am, cur = new Set(catTypes(c)); el.checked ? cur.add(el.dataset.t) : cur.delete(el.dataset.t); S.alloc[catId(c)] = [...cur]; run(() => B.putTypeMap()).then(() => { toast('Saved', 'ok'); renderView(); }); return; }
+  if (el.id === 'mcat') { S.mcat = el.value; S.mlimit = 150; drawMenu(); }
+  if (el.id === 'restorefile' && el.files[0]) { doRestore(el.files[0]); el.value = ''; }
+});
+let st; document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'search') { clearTimeout(st); st = setTimeout(() => { S.q = el.value; drawList(); }, 120); }
+  if (el.id === 'mq') { clearTimeout(st); st = setTimeout(() => { S.mq = el.value; S.mlimit = 150; drawMenu(); }, 150); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#mroot').innerHTML) closeModal(); else ACT.cartclose(); } if (e.key === 'Enter' && e.target.classList?.contains('qin')) e.target.blur(); });
+document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.closest('.tile')) { const c = t.closest('.tile'); const it = S.items[c.closest('[data-card]')?.dataset.card]; c.innerHTML = `<span>${esc(initials(it?.name || '?'))}</span>`; } }, true);
 
-          if (item.hours >= 1.5) {
-            const middle = angle + sliceAngle / 2;
-            const labelRadius = radius * 0.66;
-            const x = center + Math.cos(middle) * labelRadius;
-            const y = center + Math.sin(middle) * labelRadius;
-            context.fillStyle = item.name === "Unallocated" ? "#526176" : "#ffffff";
-            context.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
-            context.textAlign = "center";
-            context.textBaseline = "middle";
-            context.fillText(`${Math.round((item.hours / 24) * 100)}%`, x, y);
-          }
-          angle = endAngle;
-        });
-      }
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault();
+  const kind = f.dataset.form, d = Object.fromEntries(new FormData(f)), btn = f.querySelector('button:not([type=button]):not(.ghost)'); const show = m => { const el = $('#autherr') || $('#cfgerr'); if (el) el.textContent = m; };
+  if (btn) btn.disabled = true;
+  try {
+    if (kind !== 'cfg') { S.otype = null; S.skip = false; try { sessionStorage.removeItem('od_otype'); } catch(_) {} }
+    if (kind === 'cfg') {
+      const cfg = {}; [...String(d.cfg).matchAll(/["']?(\w+)["']?\s*:\s*["']([^"']+)["']/g)].forEach(m => cfg[m[1]] = m[2]);
+      if (!cfg.apiKey || !cfg.projectId || !cfg.appId) throw new Error('Config must include apiKey, projectId and appId.');
+      store.set('od_fbcfg', cfg); store.set('od_mode', 'cloud'); await boot();
+    } else if (kind === 'first') { await B.firstAdmin({ name:d.name, username:d.username, password:d.password }); loadCart(); S.view = 'order'; renderAll(); }
+    else if (kind === 'login') { await B.login(d.username, d.password, !!d.remember); loadCart(); S.view = 'order'; renderAll(); }
+  } catch(err){ console.error(err); show(err.message || String(err)); if (btn) btn.disabled = false; }
+});
 
-      renderLegend(chartData);
-    }
-
-    function render() {
-      sortActivities();
-      renderStatus();
-      renderList();
-      drawChart();
-    }
-
-    form.addEventListener("submit", addActivity);
-    document.getElementById("resetBtn").addEventListener("click", resetAll);
-
-    if ("ResizeObserver" in window) {
-      const observer = new ResizeObserver(() => drawChart());
-      observer.observe(canvas.parentElement);
-    } else {
-      window.addEventListener("resize", drawChart);
-    }
-
-    render();
-  </script>
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+async function boot(){
+  stopSync(); S.user = null; S.error = ''; S.mode = store.get('od_mode', null);
+  if (FIREBASE_CONFIG) { S.mode = 'cloud'; }
+  if (!S.mode) { B = null; return _renderAll(); }
+  B = null; $('#app').innerHTML = `<div class="auth"><div class="authcard"><div class="logo">OD</div><p style="margin-top:14px">${S.mode==='cloud'?'Connecting to Firebase…':'Loading…'}</p></div></div>`;
+  try { B = S.mode === 'cloud' ? Cloud : Local; await B.init(); if (S.user && S.mode === 'local') loadCart(); }
+  catch(e){ console.error(e); B = null; S.user = null; $('#app').innerHTML = `<div class="auth"><div class="authcard"><div class="logo">OD</div><h1>Connection problem</h1><p class="err" style="margin-bottom:14px">${esc(e.message)}</p><button class="btn pri" data-act="mode-cloud">Edit Firebase config</button> <button class="btn" data-act="mode-reset">Change storage mode</button></div></div>`; return; }
+  _renderAll();
+}
+boot();
+</script>
 </body>
 </html>
