@@ -35,6 +35,47 @@ input[type=color]{height:38px;padding:3px}input[type=checkbox]{width:auto}
 #view small{display:block;color:var(--mute)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font:inherit}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+
+/* ---------- scan page styles ---------- */
+#view.full{max-width:none;padding:0;text-align:left}
+#phone{max-width:340px;margin:10px auto 0;height:600px;overflow:auto;border:8px solid #141a2a;border-radius:34px}
+#phone .pg{min-height:100%}
+.pg{--c:#10213f;--on:#fff;min-height:100vh;display:flex;flex-direction:column;text-align:left;overflow-wrap:anywhere}
+.pg .in{width:100%;max-width:440px;margin:auto;flex:1;display:flex;flex-direction:column}
+.pg header{padding:36px 24px 24px;display:flex;flex-direction:column;gap:8px}
+.pg .ph{width:96px;height:96px;border-radius:28px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700}
+.pg h1{font-size:30px;line-height:1.15;margin:4px 0 0}.pg h2{font-size:17px;margin:8px 0 0}
+.pg .hi{font-size:14px;opacity:.85}.pg p{margin:0}
+.pg main{padding:22px 22px 32px;display:flex;flex-direction:column;gap:12px;flex:1}
+.pg .acts{display:flex;flex-direction:column;gap:10px}
+.pg .act{display:flex;align-items:center;justify-content:center;text-align:center;min-height:54px;padding:10px 16px;border-radius:14px;text-decoration:none;font-weight:600;background:#fff;color:#17202f;border:1px solid #d8dde8}
+.pg .act.first{background:var(--c);color:var(--on);border-color:var(--c)}
+.pg .offer{padding:14px 16px;border-radius:14px;background:#fff3c4;color:#3d2e00;font-weight:600}
+.pg .items{background:#fff;color:#17202f;border-radius:16px;padding:4px 16px}
+.pg .items div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e5e8f0}.pg .items div:last-child{border:0}
+.pg .shot{width:100%;border-radius:16px;display:block}
+/* A: visiting card */
+.s-a{background:var(--c);color:var(--on)}.s-a main{background:#fff;color:#141a2a;border-radius:30px 30px 0 0}
+/* B: shop */
+.s-b{background:#f2f7f0;color:#17301f}.s-b header{background:var(--c);color:var(--on);align-items:center;text-align:center}
+.s-b h1,.s-b h2{font-family:Georgia,serif}.s-b .acts{display:grid;grid-template-columns:1fr 1fr}.s-b .act{min-height:76px;border-radius:20px}
+/* C: creator */
+.s-c{background:var(--c);color:var(--on)}.s-c .ph{border-radius:50%}.s-c h1{font-size:40px}
+.s-c .act,.s-c .items,.s-c .offer{border:3px solid #14111f;box-shadow:5px 5px 0 #14111f}.s-c .act{justify-content:flex-start;min-height:66px;background:#fff;color:#14111f;font-size:18px}
+.s-c .act.first{background:#d7f75b;min-height:100px;align-items:flex-end;justify-content:flex-start}
+/* D: ticket */
+.s-d{background:var(--c);color:#1d1414}.s-d .in{padding:24px 16px}.s-d header{background:#fffaf2;border-radius:24px 24px 8px 8px;border-bottom:3px dashed var(--c)}
+.s-d h1{font-size:40px;font-weight:800;line-height:1}.s-d main{background:#fffaf2;border-radius:8px 8px 24px 24px;flex:0}
+/* E: night glow */
+.s-e{background:#0c0d16;color:#f4f5ff}.s-e header{align-items:center;text-align:center}
+.s-e .ph{border-radius:50%;width:120px;height:120px;box-shadow:0 0 0 4px #0c0d16,0 0 0 7px var(--c),0 0 40px var(--c)}
+.s-e .act,.s-e .items{background:#171929;color:#f4f5ff;border:1px solid var(--c)}.s-e .items div{border-color:#31344a}
+.s-e .act.first{background:var(--c);color:var(--on);box-shadow:0 0 24px var(--c)}
+/* F: elegant paper */
+.s-f{background:#fbfaf7;color:#222;font-family:Georgia,"Times New Roman",serif}.s-f header{align-items:center;text-align:center;border-top:8px solid var(--c)}
+.s-f .ph{border-radius:96px 96px 8px 8px;width:130px;height:160px}.s-f h1{font-weight:400;font-size:36px}
+.s-f .act{border:0;border-bottom:1px solid #c9c4b8;border-radius:0;background:transparent;justify-content:space-between}
+.s-f .act::after{content:"→";margin-left:12px}.s-f .act.first{border-radius:40px;justify-content:center;padding:10px 24px}.s-f .items{background:transparent}
 </style>
 </head>
 <body>
@@ -70,7 +111,28 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid 
   </div>
 
   <div class="card">
-    <h2>3. Design</h2>
+    <h2>3. Page style (what people see after scanning)</h2>
+    <div class="chips" id="styles"></div>
+    <p class="note" id="styleNote"></p>
+    <div id="pageBox" class="hide">
+      <label>Your photo or logo<input type="file" id="pPhoto" accept="image/*"></label>
+      <button id="pNoPhoto">Remove photo</button>
+      <div class="two">
+        <label>Brand colour<input type="color" id="pColor"></label>
+        <label>Headline (name or title)<input id="pHead" maxlength="60" placeholder="Filled automatically"></label>
+      </div>
+      <label>About<textarea id="pAbout" rows="2" maxlength="300"></textarea></label>
+      <label>Today's offer or notice<input id="pOffer" maxlength="120"></label>
+      <label>Price list, one per line (Item = price)<textarea id="pItems" rows="3" maxlength="1500" placeholder="Masala chai = ₹30"></textarea></label>
+      <label>Extra buttons, one per line (Name = link)<textarea id="pButtons" rows="3" maxlength="1500" placeholder="Instagram = instagram.com/yourname"></textarea></label>
+      <label><input type="checkbox" id="pGreet"> Greet by time of day (Good morning / evening)</label>
+      <p class="note">Live preview (buttons are switched off here):</p>
+      <div id="phone"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4. QR design</h2>
     <div class="two">
       <label>Dot colour<input type="color" id="fg" value="#000000"></label>
       <label>Background<input type="color" id="bg" value="#ffffff"></label>
@@ -12648,7 +12710,7 @@ function qrText() {
   // many links: when this page is hosted, make a button page; all data stays inside the QR
   if (type === 'multi' && PAGE) {
     const d = data();
-    return PAGE + '#m=' + b64(JSON.stringify([d.title, d.links.filter(x => x.u.trim()).map(x => [x.t, fixUrl(x.u)])]));
+    return PAGE + '#m=' + b64(JSON.stringify([d.title, d.links.filter(x => x.u.trim()).map(x => [x.t, fixUrl(x.u)]), d.page && Object.assign({}, d.page, { photo:undefined })]));
   }
   return text;
 }
@@ -12743,18 +12805,18 @@ function buildForm() {
     } else {
       if (typeof extra === 'string') input.placeholder = extra;
       if (d[key] != null) input.value = d[key]; else if (kind === 'select') d[key] = input.value;
-      input.oninput = () => { d[key] = input.value; draw(); };
+      input.oninput = () => { d[key] = input.value; draw(); preview(); };
     }
     input.id = 'f_' + key;
     form.append(el('label', { textContent:label }, input));
   }
   if (['image','video','pdf'].includes(type)) form.append(el('p', { className:'note', textContent:'A QR cannot store a file, only a link to it. Set the file to "Anyone with the link can view". Upload works after Dynamic setup.' }));
-  if (type === 'multi' && !PAGE) form.append(el('p', { className:'note', textContent:'Opened as a local file, a static QR shows the links as plain text. Put this page online to get a page with tap buttons.' }));
+  if (type === 'multi' && !PAGE) form.append(el('p', { className:'note', textContent:'Opened as a local file, a static QR shows the links as plain text and no page style. Put this page online to get a page with tap buttons.' }));
 }
 function linkRows(form, d) {
   d.links.forEach((l, i) => {
-    const t = el('input', { placeholder:'Button name', value:l.t, ariaLabel:'Button name', oninput:e => { l.t = e.target.value; draw(); } });
-    const u = el('input', { placeholder:'https://…', value:l.u, ariaLabel:'Link', oninput:e => { l.u = e.target.value; draw(); } });
+    const t = el('input', { placeholder:'Button name', value:l.t, ariaLabel:'Button name', oninput:e => { l.t = e.target.value; draw(); preview(); } });
+    const u = el('input', { placeholder:'https://…', value:l.u, ariaLabel:'Link', oninput:e => { l.u = e.target.value; draw(); preview(); } });
     form.append(el('div', { className:'row' }, t, u, el('button', { textContent:'✕', ariaLabel:'Remove link', onclick:() => { d.links.splice(i,1); refresh(); } })));
   });
   form.append(el('p', null, el('button', { textContent:'+ Add link', onclick:() => { d.links.push({t:'',u:''}); refresh(); } })));
@@ -12799,7 +12861,7 @@ function refresh() {
     : 'The QR holds a short link. Edit the content later without reprinting.';
   $('save').textContent = editing ? 'Save changes (QR stays the same)' : 'Create dynamic QR';
   $('save').disabled = !CONFIG.API_URL || !PAGE;
-  buildTypes(); buildForm(); draw();
+  buildTypes(); buildForm(); buildStyles(); preview(); draw();
 }
 $('mS').onclick = () => { mode = 'static'; refresh(); };
 $('mD').onclick = () => { mode = 'dynamic'; refresh(); };
@@ -12808,6 +12870,7 @@ $('save').onclick = async () => {
   const btn = $('save');
   try {
     const d = data(); payload(type, d);
+    if (JSON.stringify(d).length > 45000) throw new Error('The page is too big to save. Use shorter text or a simpler photo.');
     btn.disabled = true; say('Saving…');
     const j = await admin({ action:'save', code:editing, type, data:d, name:$('dName').value || type,
       expires:$('dExp').value, maxScans:$('dMax').value, password:$('dPass').value,
@@ -12851,14 +12914,117 @@ $('logo').onchange = e => {
 $('noLogo').onclick = () => { logo = ''; $('logo').value = ''; $('noLogo').classList.add('hide'); draw(); };
 
 /* ---------- what a person sees after scanning ---------- */
-const SAFE = /^(https?|mailto|tel|sms|smsto|geo):/i;
-function show(...nodes) { $('app').classList.add('hide'); $('view').classList.remove('hide'); $('view').replaceChildren(...nodes); }
+const SAFE = /^(https?|mailto|tel|sms|smsto|geo|upi):/i;
+function show(...nodes) { $('view').classList.remove('full'); $('app').classList.add('hide'); $('view').classList.remove('hide'); $('view').replaceChildren(...nodes); }
 function linkBtn(name, url) {
   if (!SAFE.test(url)) return el('p', { textContent:url });
   return el('a', { className:'btn', href:url, rel:'noopener noreferrer' }, name || url,
     el('small', { textContent:/^https?:/i.test(url) ? url.split('/')[2] || '' : '' }));
 }
+/* ---------- styled scan pages ---------- */
+const STYLES = { '':['Plain (no page)','#10213f'], a:['A · Visiting card','#10213f'], b:['B · Shop / cafe','#14532d'], c:['C · Creator','#c9b8ff'],
+  d:['D · Ticket','#b3261e'], e:['E · Night glow','#7c5cff'], f:['F · Elegant','#8a5a2b'] };
+const onColor = h => lum(h) > .18 ? '#14111f' : '#ffffff';
+const pairs = s => String(s || '').split('\n').map(l => { const i = l.indexOf('='); return i < 0 ? [l.trim(), ''] : [l.slice(0,i).trim(), l.slice(i+1).trim()]; }).filter(x => x[0] || x[1]);
+
+function pageView(t, d, preview) {
+  const P = d.page, color = /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : STYLES[P.style][1];
+  const full = [d.first, d.last].filter(Boolean).join(' ') || d.org;
+  const title = P.head || (t === 'contact' ? full : t === 'multi' || t === 'event' ? d.title : '') || TYPES[t].label;
+  const acts = [], body = [];
+  const act = (label, url, file) => url && SAFE.test(url.startsWith('blob:') ? 'https:' : url) && acts.push({ label, url, file });
+  let text = '';
+  try { text = payload(t, d); } catch (e) { if (!preview) throw e; }
+  const file = type => preview ? 'https://preview.invalid' : URL.createObjectURL(new Blob([text], { type }));
+  const maps = q => 'https://www.google.com/maps/search/?api=1&query=' + enc(q);
+  if (t === 'contact') {
+    body.push(el('p', { textContent:[d.job, d.org].filter(Boolean).join(', ') }));
+    if (text) act('Save contact', file('text/vcard'), 'contact.vcf');
+    if (d.phone) act('Call', 'tel:' + d.phone.replace(/[^\d+]/g,''));
+    if (d.phone && d.phone.trim().startsWith('+')) act('WhatsApp', 'https://wa.me/' + d.phone.replace(/\D/g,''));
+    if (d.email) act('Email', 'mailto:' + d.email.trim());
+    if (d.web) act('Website', fixUrl(d.web));
+    const where = [d.street, d.city, d.state, d.zip, d.country].filter(Boolean).join(', ');
+    if (where) act('Directions', maps(where));
+  } else if (t === 'multi') {
+    d.links.filter(x => x.u.trim()).forEach(x => act(x.t || x.u, fixUrl(x.u)));
+  } else if (t === 'event') {
+    body.push(el('h2', { textContent:d.start ? new Date(d.start).toLocaleString([], { dateStyle:'medium', timeStyle:'short' }) : '' }),
+      el('p', { textContent:d.where || '' }), el('p', { textContent:d.desc || '' }));
+    if (text) act('Add to calendar', file('text/calendar'), 'event.ics');
+    if (d.where) act('Get directions', maps(d.where));
+  } else if (t === 'text') {
+    body.push(el('p', { textContent:d.text || '', style:'white-space:pre-wrap' }));
+  } else if (text) {
+    const id = t === 'image' && (text.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || [])[1];
+    const src = id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1000' : t === 'image' && /^https:.*\.(png|jpe?g|gif|webp)(\?|$)/i.test(text) ? text : '';
+    if (src) body.push(el('img', { className:'shot', src, alt:title }));
+    const names = { url:'Open website', image:'View image', video:'Watch video', pdf:'Open PDF', place:'Get directions', phone:'Call now', sms:'Send SMS', email:'Write email', whatsapp:'Chat on WhatsApp' };
+    act(names[t], t === 'sms' ? 'sms:' + d.phone + (d.msg ? '?body=' + enc(d.msg) : '') : text);
+  }
+  pairs(P.buttons).forEach(([n, u]) => u ? act(n || u, fixUrl(u)) : act(n, fixUrl(n)));
+
+  const hour = new Date().getHours();
+  const photo = /^data:image\//.test(P.photo) ? el('img', { className:'ph', src:P.photo, alt:'' })
+    : el('div', { className:'ph', textContent:title.split(/\s+/).map(w => [...w][0]).slice(0,2).join('').toUpperCase() });
+  photo.style.cssText += P.style === 'd' && !P.photo ? 'display:none' : `background:${P.style === 'c' ? '#14111f' : color};color:${P.style === 'c' ? '#fff' : onColor(color)};border:2px solid currentColor`;
+  const head = el('header', null, photo,
+    el('div', { className:'hi', textContent:P.greet ? (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening') : '' }),
+    el('h1', { textContent:title }), el('p', { textContent:P.about || '' }));
+  const items = pairs(P.items);
+  const main = el('main', null, ...body,
+    ...(P.offer ? [el('div', { className:'offer', textContent:P.offer })] : []),
+    el('div', { className:'acts' }, ...acts.map((a, i) => {
+      const n = el('a', { className:'act' + (i ? '' : ' first'), textContent:a.label, rel:'noopener noreferrer' });
+      if (!preview) { n.href = a.url; if (a.file) n.download = a.file; }
+      return n;
+    })),
+    ...(items.length ? [el('div', { className:'items' }, ...items.map(([n, v]) => el('div', null, el('span', { textContent:n }), el('strong', { textContent:v }))))] : []));
+  const page = el('div', { className:'pg s-' + P.style }, el('div', { className:'in' }, head, main));
+  page.style.setProperty('--c', color); page.style.setProperty('--on', onColor(color));
+  return page;
+}
+
+const canStyle = () => !TYPES[type].staticOnly && (mode === 'dynamic' || type === 'multi');
+function preview() {
+  const d = data(), on = canStyle() && d.page && STYLES[d.page.style] && d.page.style;
+  $('pageBox').classList.toggle('hide', !on);
+  if (on) $('phone').replaceChildren(pageView(type, d, true));
+}
+function buildStyles() {
+  const d = data(), P = d.page || {};
+  $('styles').replaceChildren(...Object.entries(STYLES).map(([k, [name, color]]) => el('button', {
+    textContent:name, disabled:!canStyle(), className:(P.style || '') === k ? 'on' : '',
+    onclick:() => { d.page = Object.assign({ greet:false }, P, { style:k, color:P.picked ? P.color : color }); if (!k) delete d.page; refresh(); } })));
+  $('styleNote').textContent = canStyle() ? 'Plain keeps the simple behaviour. A to F show your own designed page.'
+    : TYPES[type].staticOnly ? 'Wi-Fi and UPI open directly on the phone, so they have no page.' : 'Choose Dynamic in step 2 to use page styles.';
+  for (const [id, key] of FIELDS) $(id).value = P[key] || '';
+  $('pColor').value = P.color || '#10213f'; $('pGreet').checked = !!P.greet; $('pPhoto').value = '';
+  $('pNoPhoto').classList.toggle('hide', !P.photo);
+}
+const FIELDS = [['pHead','head'],['pAbout','about'],['pOffer','offer'],['pItems','items'],['pButtons','buttons']];
+function setPage(key, value) { const d = data(); if (!d.page) return; d.page[key] = value; preview(); if (mode === 'static') draw(); }
+for (const [id, key] of FIELDS) $(id).oninput = e => setPage(key, e.target.value);
+$('pColor').oninput = e => { setPage('picked', true); setPage('color', e.target.value); };
+$('pGreet').onchange = e => setPage('greet', e.target.checked);
+$('pNoPhoto').onclick = () => { setPage('photo', ''); buildStyles(); };
+$('pPhoto').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => { // small square JPEG, so it fits in one Google Sheet cell
+    const c = el('canvas', { width:240, height:240 }), s = Math.min(img.width, img.height), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0,0,240,240);
+    x.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 240, 240);
+    setPage('photo', c.toDataURL('image/jpeg', .8)); URL.revokeObjectURL(url); buildStyles();
+  };
+  img.onerror = () => say('Could not read that image', 'bad');
+  img.src = url;
+};
+
 function render(t, d) {
+  if (d.page && Object.hasOwn(STYLES, d.page.style) && d.page.style) {
+    show(pageView(t, d, false)); $('view').classList.add('full'); return;
+  }
   if (t === 'multi') return show(el('h1', { textContent:d.title || 'Links' }), ...d.links.filter(x => x.u.trim()).map(x => linkBtn(x.t, fixUrl(x.u))));
   const text = payload(t, d);
   if (/^https?:/i.test(text)) return location.replace(text);
@@ -12893,11 +13059,11 @@ function route() {
   try {
     if (h.startsWith('#d=')) return open_code(h.slice(3));
     if (h.startsWith('#m=')) {
-      const [title, links] = JSON.parse(unb64(h.slice(3)));
-      return render('multi', { title, links:links.map(([t,u]) => ({t,u})) });
+      const [title, links, page] = JSON.parse(unb64(h.slice(3)));
+      return render('multi', { title, links:links.map(([t,u]) => ({t,u})), page });
     }
   } catch (e) { return show(el('p', { textContent:'This link is damaged.' })); }
-  $('view').classList.add('hide'); $('app').classList.remove('hide'); refresh();
+  $('view').classList.add('hide'); $('view').replaceChildren(); $('app').classList.remove('hide'); refresh();
 }
 onhashchange = route;
 route();
